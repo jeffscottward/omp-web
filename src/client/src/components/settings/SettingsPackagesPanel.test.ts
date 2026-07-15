@@ -6,7 +6,7 @@ import type { SettingsNotice } from "./SettingsPanelFrame";
 import type { PiPackageManagementSupport, PiPackageTargetContext } from "./piPackageSettings";
 
 const remoteTarget: PiPackageTargetContext = { id: "lab-mac", name: "Lab Mac", kind: "remote" };
-const unsupportedMessage = "Pi package management is not available on Lab Mac. Update and restart Pi-Web on that machine, then try again.";
+const unsupportedMessage = "Pi package management is not available on Lab Mac. Update and restart OMP Web on that machine, then try again.";
 
 describe("settings-packages-panel layout", () => {
   it("suppresses package controls and trust warnings when package management is unsupported", () => {
@@ -63,12 +63,12 @@ describe("settings-packages-panel layout", () => {
     const panel = new SettingsPackagesPanel();
     panel.targetMachine = remoteTarget;
     panel.packagesResponse = { packages: [packageInfo("npm:@acme/tools")] };
-    panel.error = "Failed to refresh gateway PI WEB plugins after updating packages.";
+    panel.error = "Failed to refresh gateway OMP Web plugins after updating packages.";
 
     const rendered = flattenTemplateContent(panel.render());
 
     expectTextOrder(rendered, [
-      "Failed to refresh gateway PI WEB plugins after updating packages.",
+      "Failed to refresh gateway OMP Web plugins after updating packages.",
       "Trusted code warning:",
       "Pi package source",
       "Configured Pi packages",

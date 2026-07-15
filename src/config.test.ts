@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_MAX_UPLOAD_BYTES, DEFAULT_UPLOADS_FOLDER, agentDirEnvSource, agentSessionDirEnvKeys, effectiveAgentConfig, effectivePiWebConfig, hasAgentDirEnvOverride, hasAgentSessionDirEnvOverride, loadPiWebConfig, maxUploadBytes, savePiWebConfig, spawnSessionsEnabled, subsessionsEnabled } from "./config.js";
+import { DEFAULT_AGENT_COMMAND, DEFAULT_MAX_UPLOAD_BYTES, DEFAULT_UPLOADS_FOLDER, agentDirEnvSource, agentSessionDirEnvKeys, effectiveAgentConfig, effectivePiWebConfig, hasAgentDirEnvOverride, hasAgentSessionDirEnvOverride, loadPiWebConfig, maxUploadBytes, savePiWebConfig, spawnSessionsEnabled, subsessionsEnabled } from "./config.js";
 
 let tempDir: string;
 let configPath: string;
@@ -69,7 +69,16 @@ describe("PI WEB config persistence", () => {
     expect(loadPiWebConfig(testOptions()).config.agent).toEqual({ command: "acme-agent", dir: "/opt/acme-agent/state" });
   });
 
-  it("defaults to the Pi agent directory only for canonical Pi companion names", () => {
+  it("defaults to the OMP executable and agent directory", () => {
+    expect(effectiveAgentConfig({ HOME: join(tempDir, ".home") })).toEqual({
+      command: "omp",
+      dir: join(tempDir, ".home", ".omp", "agent"),
+      sessionDirEnvKeys: ["PI_WEB_AGENT_SESSION_DIR"],
+    });
+    expect(DEFAULT_AGENT_COMMAND).toBe("omp");
+  });
+
+  it("retains the Pi agent directory for explicit canonical Pi companion names", () => {
     for (const command of ["pi", "pi.cmd"]) {
       expect(effectiveAgentConfig({ HOME: join(tempDir, ".home") }, { agent: { command } })).toMatchObject({
         command,
@@ -151,7 +160,7 @@ describe("PI WEB config persistence", () => {
     const legacyDir = join(tempDir, "pi-env-agent");
     const alternateDir = join(tempDir, "alternate-agent");
     const env = { PI_CODING_AGENT_DIR: legacyDir };
-    expect(effectiveAgentConfig(env, { agent: { dir: join(tempDir, "config-agent") } })).toMatchObject({ dir: legacyDir });
+    expect(effectiveAgentConfig(env, { agent: { command: "pi", dir: join(tempDir, "config-agent") } })).toMatchObject({ dir: legacyDir });
     expect(effectiveAgentConfig(env, { agent: { command: "acme-agent", dir: alternateDir } })).toMatchObject({ command: "acme-agent", dir: alternateDir });
     expect(agentDirEnvSource(env)).toBe("pi-compatibility");
     expect(hasAgentDirEnvOverride(env, "pi")).toBe(true);
@@ -164,8 +173,9 @@ describe("PI WEB config persistence", () => {
   });
 
   it("uses only explicit session directory env keys", () => {
-    expect(agentSessionDirEnvKeys()).toEqual(["PI_WEB_AGENT_SESSION_DIR", "PI_CODING_AGENT_SESSION_DIR"]);
+    expect(agentSessionDirEnvKeys()).toEqual(["PI_WEB_AGENT_SESSION_DIR"]);
     expect(effectiveAgentConfig({ HOME: join(tempDir, ".home"), PI_WEB_AGENT_COMMAND: "acme-agent", PI_WEB_AGENT_DIR: join(tempDir, "agent") }).sessionDirEnvKeys).toEqual(["PI_WEB_AGENT_SESSION_DIR"]);
+    expect(agentSessionDirEnvKeys("pi")).toEqual(["PI_WEB_AGENT_SESSION_DIR", "PI_CODING_AGENT_SESSION_DIR"]);
     expect(agentSessionDirEnvKeys(join(tempDir, "bin", "pi"))).toEqual(["PI_WEB_AGENT_SESSION_DIR"]);
   });
 

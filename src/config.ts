@@ -49,7 +49,7 @@ export const DEFAULT_MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
 
 export const DEFAULT_UPLOADS_FOLDER = ".pi-web/uploads";
 
-export const DEFAULT_AGENT_COMMAND = "pi";
+export const DEFAULT_AGENT_COMMAND = "omp";
 export const PI_WEB_AGENT_COMMAND_ENV = "PI_WEB_AGENT_COMMAND";
 export const PI_WEB_AGENT_DIR_ENV = "PI_WEB_AGENT_DIR";
 export const PI_WEB_AGENT_SESSION_DIR_ENV = "PI_WEB_AGENT_SESSION_DIR";
@@ -401,8 +401,15 @@ function expandHomePath(value: string, env: NodeJS.ProcessEnv): string {
 }
 
 function defaultAgentDirForCommand(command: string, env: NodeJS.ProcessEnv): string {
+  if (isCanonicalAgentCommand(command, "omp")) return expandHomePath("~/.omp/agent", env);
   if (usesPiCodingAgentStateCompatibility(command)) return expandHomePath("~/.pi/agent", env);
   throw new Error(`PI WEB config agent.dir or ${PI_WEB_AGENT_DIR_ENV} is required when agent.command is ${JSON.stringify(command)}`);
+}
+
+function isCanonicalAgentCommand(command: string, expected: string): boolean {
+  if (command.includes("/") || command.includes("\\")) return false;
+  const name = command.toLowerCase().replace(/(?:\.[cm]?js|\.exe|\.cmd)$/iu, "");
+  return name === expected;
 }
 
 function envValue(env: NodeJS.ProcessEnv, key: string): string | undefined {

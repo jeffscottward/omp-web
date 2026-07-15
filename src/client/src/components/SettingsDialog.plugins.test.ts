@@ -38,7 +38,7 @@ describe("settings-dialog plugin settings machine targeting", () => {
 
     expect(getDialogProperty(dialog, "selectedPluginConfigResponse")).toBe(config);
     expect(getDialogProperty(dialog, "selectedPluginsResponse")).toBeUndefined();
-    expect(getDialogProperty(dialog, "pluginError")).toBe("Failed to load PI WEB plugin settings from Lab Mac (remote machine): PI WEB plugins: Selected-machine settings are not available on Lab Mac. Update and restart PI WEB on that machine, then try again.");
+    expect(getDialogProperty(dialog, "pluginError")).toBe("Failed to load OMP Web plugin settings from Lab Mac (remote machine): OMP Web plugins: Selected-machine settings are not available on Lab Mac. Update and restart OMP Web on that machine, then try again.");
     expect(getDialogProperty(dialog, "pluginLoading")).toBe(false);
   });
 

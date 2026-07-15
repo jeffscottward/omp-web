@@ -87,7 +87,7 @@ describe("SessionController reload and selection", () => {
     await controller.reloadSession(persistedSession);
 
     expect(reloadCalls).toEqual([]);
-    expect(state.error).toContain("Reloading sessions from disk requires an updated Pi-Web runtime");
+    expect(state.error).toContain("Reloading sessions from disk requires an updated OMP Web runtime");
   });
 
   it("does not reload sessions from disk without a persisted server signal when persistence is authoritative", async () => {

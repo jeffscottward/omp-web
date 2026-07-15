@@ -60,6 +60,44 @@ describe("SessionController archive and cleanup", () => {
     expect(state.sessions[0]).toMatchObject({ id: legacySession.id, archived: true });
   });
 
+  it("does not call archive when a modern runtime omits archive support", async () => {
+    const persistedSession = { ...oldSession, persisted: true };
+    const archivedIds: string[] = [];
+    let state: AppState = {
+      ...initialAppState(),
+      selectedWorkspace: workspace,
+      selectedSession: persistedSession,
+      sessions: [persistedSession],
+      machineRuntimes: {
+        local: {
+          machineId: "local",
+          ok: true,
+          checkedAt: "now",
+          capabilities: [PI_WEB_CAPABILITIES.sessionsPersistedState],
+        },
+      },
+    };
+    const api: typeof defaultApi = {
+      ...defaultApi,
+      archive: (session) => {
+        archivedIds.push(sessionLookupId(session));
+        return Promise.resolve({ archived: true });
+      },
+    };
+    const controller = new SessionController(
+      () => state,
+      (patch) => { state = { ...state, ...patch }; },
+      () => undefined,
+      new InMemorySessionSelectionMemory(),
+      { api, socket: new FakeSocket() },
+    );
+
+    await controller.archiveSession(persistedSession);
+
+    expect(archivedIds).toEqual([]);
+    expect(state.sessions).toEqual([persistedSession]);
+  });
+
   it("archives selected session descendants and selects the next active session", async () => {
     const persistedSession = { ...oldSession, persisted: true };
     const childSession = { ...oldSession, id: "child-session", path: "/tmp/child-session.jsonl", parentSessionPath: persistedSession.path, persisted: true };
@@ -127,7 +165,7 @@ describe("SessionController archive and cleanup", () => {
       ...initialAppState(),
       selectedWorkspace: workspace,
       sessions: [persistedSession, failedSession],
-      machineRuntimes: { local: { machineId: "local", ok: true, checkedAt: "now", capabilities: [PI_WEB_CAPABILITIES.sessionsBulkMutations] } },
+      machineRuntimes: { local: { machineId: "local", ok: true, checkedAt: "now", capabilities: [PI_WEB_CAPABILITIES.sessionsArchive, PI_WEB_CAPABILITIES.sessionsBulkMutations] } },
     };
     const api: typeof defaultApi = {
       ...defaultApi,
@@ -347,7 +385,7 @@ describe("SessionController archive and cleanup", () => {
 
     expect(deletedIds).toEqual([]);
     expect(state.sessions).toEqual([archivedSession]);
-    expect(state.error).toContain("requires an updated Pi-Web runtime");
+    expect(state.error).toContain("requires an updated OMP Web runtime");
   });
 
   it("allows legacy archived-session deletion when runtime support is unknown", async () => {

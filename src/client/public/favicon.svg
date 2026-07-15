@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
-  <title id="title">PI WEB mark</title>
-  <desc id="desc">A horizontal brand bar.</desc>
-  <style>
-    .bar { fill: #00f0d8; }
-    @media (prefers-color-scheme: light) {
-      .bar { fill: #008c82; }
-    }
-  </style>
-  <rect class="bar" x="128" y="448" width="768" height="128"/>
+  <title id="title">OMP Web mark</title>
+  <desc id="desc">A blue command prompt chevron and orange cursor on a dark square.</desc>
+  <rect width="1024" height="1024" fill="#050608"/>
+  <path d="M284 320 476 512 284 704" fill="none" stroke="#60a5fa" stroke-width="104" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="532" y="640" width="228" height="88" rx="44" fill="#fb923c"/>
 </svg>

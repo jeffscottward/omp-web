@@ -63,6 +63,6 @@ export class PiWebStatusController {
 }
 
 function throwForUnsuccessfulReleaseCheck(status: PiWebStatusResponse): void {
-  if (status.release.error !== undefined) throw new Error(`PI WEB update check failed: ${status.release.error}`);
-  if (status.release.skipped === true) throw new Error("PI WEB update check was skipped because remote version checks are disabled by offline/version-check settings");
+  if (status.release.error !== undefined) throw new Error(`OMP Web update check failed: ${status.release.error}`);
+  if (status.release.skipped === true) throw new Error("OMP Web update check was skipped because remote version checks are disabled by offline/version-check settings");
 }

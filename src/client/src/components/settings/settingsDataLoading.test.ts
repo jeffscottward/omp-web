@@ -17,7 +17,7 @@ const packagesResponse: PiPackagesResponse = { packages: [{ source: "npm:@acme/t
 const remoteTarget = { id: "remote-a", name: "Lab Mac", kind: "remote" } as const;
 const unsupportedPackageManagement: PiPackageManagementSupport = {
   state: "unsupported",
-  message: "Pi package management is not available on Lab Mac. Update and restart Pi-Web on that machine, then try again.",
+  message: "Pi package management is not available on Lab Mac. Update and restart OMP Web on that machine, then try again.",
 };
 
 describe("settings data loading helpers", () => {
@@ -38,7 +38,7 @@ describe("settings data loading helpers", () => {
 
     expect(result.config).toBe(configResponse);
     expect(result.plugins).toBeUndefined();
-    expect(result.error).toBe("Failed to load settings: PI WEB plugins: plugin scan failed");
+    expect(result.error).toBe("Failed to load settings: OMP Web plugins: plugin scan failed");
   });
 
   it("loads Pi packages for the selected target with package-scoped errors", async () => {

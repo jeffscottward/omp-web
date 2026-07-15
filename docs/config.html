@@ -3,29 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Configure PI WEB — config files, uploads, paths, and session tools</title>
+    <title>Configure OMP Web — OMP ACP runtime and local settings</title>
     <meta
       name="description"
-      content="Configure PI WEB config files, external path access, manual upload defaults, session daemon tools, plugins, shortcuts, and runtime environment variables."
+      content="Configure OMP Web's local source workflow, OMP ACP executable, profile, session directory, permissions, and inherited PI_WEB settings."
     />
-    <link rel="canonical" href="https://pi-web.dev/config" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="PI WEB" />
-    <meta property="og:title" content="Configure PI WEB" />
+    <meta property="og:site_name" content="OMP Web" />
+    <meta property="og:title" content="Configure OMP Web" />
     <meta
       property="og:description"
-      content="Reference for PI WEB config files, path access allowlists, manual upload defaults, session daemon options, plugins, shortcuts, and environment variables."
+      content="Local configuration and operator reference for the OMP Web downstream fork."
     />
-    <meta property="og:url" content="https://pi-web.dev/config" />
-    <meta property="og:image" content="https://pi-web.dev/assets/pi-web-banner.png" />
-    <meta property="og:image:alt" content="PI WEB browser UI for persistent Pi Coding Agent sessions" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Configure PI WEB" />
-    <meta
-      name="twitter:description"
-      content="Reference for PI WEB config files, path access allowlists, manual upload defaults, session daemon options, plugins, shortcuts, and environment variables."
-    />
-    <meta name="twitter:image" content="https://pi-web.dev/assets/pi-web-banner.png" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <script>
       (() => {
@@ -44,18 +33,16 @@
   <body>
     <header class="site-header">
       <nav class="container nav" aria-label="Main navigation">
-        <a class="brand" href="./" aria-label="PI WEB home">PI WEB</a>
+        <a class="brand" href="./" aria-label="OMP Web home">OMP Web</a>
         <div class="nav-links">
           <div class="nav-pages">
-            <a href="remote-first">Remote-first</a>
-            <a href="machines">Fleet</a>
+            <a href="./">Overview</a>
             <a href="install">Install</a>
             <a href="config" aria-current="page">Config</a>
-            <a href="plugins">Plugins</a>
             <a href="faq">FAQ</a>
           </div>
           <div class="nav-actions">
-            <a class="github-link" href="https://github.com/jmfederico/pi-web" aria-label="PI WEB on GitHub">
+            <a class="github-link" href="https://github.com/jeffscottward/omp-web" aria-label="OMP Web on GitHub">
               <svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path
                   fill="currentColor"
@@ -77,11 +64,10 @@
       <section class="page-hero">
         <div class="container">
           <p class="eyebrow"><span class="pulse"></span> Configuration reference</p>
-          <h1>Configure PI WEB where your agents work.</h1>
+          <h1>Configure OMP Web's local ACP runtime.</h1>
           <p>
-            PI WEB configuration covers the machine-local and project-local settings you usually need: bind address,
-            trusted development-host settings, UI preferences, PI WEB plugin enablement, file-explorer path access,
-            manual upload defaults, upload limits, Pi-compatible agent profiles and companion CLIs, and session-daemon tools.
+            OMP Web retains PI WEB's config paths and <code>PI_WEB_*</code> names while using <code>omp acp</code>,
+            <code>~/.omp/agent</code>, and a long-lived sessiond process for the downstream runtime.
           </p>
         </div>
       </section>
@@ -91,14 +77,14 @@
           <aside class="toc" aria-label="Config page contents">
             <strong>On this page</strong>
             <a href="#files">Config files</a>
-            <a href="#deployment-paths">Deployment paths</a>
+            <a href="#deployment-paths">Deployment scope</a>
             <a href="#precedence">Precedence and reloads</a>
             <a href="#global-config">Global config</a>
             <a href="#project-config">Project config</a>
             <a href="#keys">Config matrix</a>
             <a href="#path-access">External path access</a>
             <a href="#manual-uploads">Manual uploads</a>
-            <a href="#agent-runtime">Agent profile and companion CLI</a>
+            <a href="#agent-runtime">OMP ACP runtime</a>
             <a href="#session-tools">Session tools</a>
             <a href="#completion-tools">Completion tools</a>
           </aside>
@@ -106,49 +92,37 @@
           <div class="doc-content">
             <section id="files">
               <h2>Config files</h2>
-              <p>PI WEB uses a global config file for machine-local settings and a project-local file for repository settings.</p>
+              <p>OMP Web retains PI WEB's existing config locations for compatibility:</p>
               <ul>
                 <li><strong>Global config:</strong> <code>$PI_WEB_CONFIG</code>, or <code>$XDG_CONFIG_HOME/pi-web/config.json</code>, or <code>~/.config/pi-web/config.json</code>.</li>
                 <li><strong>Project config:</strong> <code>&lt;project&gt;/.pi-web/config.json</code> for commit-able project settings.</li>
               </ul>
               <p>
-                Each PI WEB machine has its own config. When using Fleet/machine federation, Settings uses the selected
-                machine for config that affects work running there: the Pi-compatible agent profile and companion CLI,
-                session daemon tools, PI WEB plugin enablement, external path access, and upload defaults. Gateway/browser-only settings stay local to the gateway:
-                keyboard shortcuts, remote machine registry/tokens, and gateway host/port/allowed-hosts. Remote servers
-                that do not advertise selected-machine settings support report those settings as unavailable instead of
-                silently falling back to the gateway.
+                The <code>PI_WEB_*</code> and <code>.pi-web</code> names are inherited API surfaces; they do not by
+                themselves select the embedded Pi runtime. OMP's default profile and session state live separately
+                under <code>~/.omp/agent</code>.
               </p>
+              <div class="callout warning">
+                Current downstream validation covers local operation from a source checkout. Managed-service
+                installation, package-manager UI flows, reverse-proxy deployment, and machine federation are not
+                downstream support claims until separately validated.
+              </div>
               <p>
-                Pi package settings are separate from PI WEB config. They live in Pi's package-manager settings on the
-                target machine and are managed by Pi (<code>pi install</code>, <code>pi remove</code>, <code>pi update</code>) or
-                <strong>Settings → Pi packages</strong>. In a federated setup, <strong>Settings → Pi packages</strong>
-                targets the currently selected machine. The PI WEB <code>plugins</code> config key only enables or
-                disables discovered PI WEB browser plugins on the machine whose config you are editing; it does not
-                install, remove, or update Pi packages.
-              </p>
-              <p>
-                If you installed services with a custom config path, rerun
-                <code>pi-web install --config /path/to/config.json</code> after changing that path or after upgrading from
-                a version that only applied the custom path to the web service. This regenerates service files so the
-                web/API and session daemon use the same <code>PI_WEB_CONFIG</code>.
+                Create or edit the config file directly for the source workflow, then restart only the process that owns
+                the changed setting. See the <a href="install">source installation and lifecycle guide</a>.
               </p>
             </section>
 
             <section id="deployment-paths">
-              <h2>Reverse-proxy deployment paths</h2>
+              <h2>Local deployment scope</h2>
               <p>
-                The deployment path is not a PI WEB config-file key or environment setting. The published client is
-                portable: one build works at <code>/</code> and at canonical trailing-slash prefixes such as
-                <code>/ai/</code> or <code>/test/ai/</code>.
+                The documented downstream default is the built web/API process on
+                <code>127.0.0.1:8504</code>. OMP Web is not a sandbox, authentication boundary, or multi-tenant service.
               </p>
-              <p>
-                For a nested deployment, redirect the slashless prefix to the trailing-slash URL, strip the prefix
-                before forwarding to PI WEB, and proxy authenticated HTTP and WebSocket traffic through the same
-                location. Relative browser and PWA URLs then stay within that prefix. See the
-                <a href="install#reverse-proxy-prefix">reverse proxy deployment example</a> for complete Nginx
-                configuration.
-              </p>
+              <div class="callout danger">
+                Keep the downstream source workflow local. Inherited reverse-proxy, public-network, and federated
+                deployment settings have not yet been validated for OMP Web.
+              </div>
             </section>
 
             <section id="precedence">
@@ -162,32 +136,27 @@
                 <code>&lt;project&gt;/.pi-web/config.json</code> overrides the global value.
               </p>
               <p>
-                Environment overrides include <code>PI_WEB_HOST</code>, <code>PI_WEB_PORT</code> / <code>PORT</code>,
-                <code>PI_WEB_ALLOWED_HOSTS</code>, <code>PI_WEB_MAX_UPLOAD_BYTES</code>, <code>PI_WEB_AGENT_COMMAND</code>,
-                <code>PI_WEB_AGENT_DIR</code>, <code>PI_WEB_AGENT_SESSION_DIR</code>, <code>PI_CODING_AGENT_DIR</code> /
-                <code>PI_CODING_AGENT_SESSION_DIR</code> for Pi compatibility, <code>PI_WEB_SPAWN_SESSIONS</code>, and
-                <code>PI_WEB_SUBSESSIONS</code>.
+                Downstream runtime overrides are <code>PI_WEB_AGENT_COMMAND</code> and
+                <code>PI_WEB_AGENT_DIR</code>. In the default OMP ACP mode, OMP Web rejects
+                <code>PI_WEB_AGENT_SESSION_DIR</code> because current OMP ACP session discovery ignores custom
+                directories, which would create a false isolation boundary.
               </p>
               <ul>
-                <li><code>host</code> / <code>port</code>: restart the gateway web/API service or process.</li>
-                <li><code>maxUploadBytes</code>: restart both the web/API process and the session daemon on that machine.</li>
-                <li><code>agent.command</code> / <code>agent.dir</code> / <code>spawnSessions</code> / <code>subsessions</code>: restart the session daemon on that machine.</li>
+                <li><code>host</code> / <code>port</code>: restart the web/API process.</li>
+                <li><code>maxUploadBytes</code>: restart both web/API and sessiond.</li>
+                <li><code>agent.command</code> / <code>agent.dir</code>: restart sessiond. Removing a <code>PI_WEB_AGENT_SESSION_DIR</code> value rejected by OMP ACP mode also requires a restart.</li>
+                <li><code>spawnSessions</code> / <code>subsessions</code>: restart sessiond.</li>
                 <li><code>pathAccess</code>: applies on the next request; existing file views may need a browser refresh.</li>
-                <li><code>uploads.defaultFolder</code>: applies to newly opened Files upload dialogs and new direct drag/drop batches after config/workspace refresh.</li>
-                <li><code>plugins</code>: reload the browser tab after changing PI WEB plugin enablement.</li>
-                <li>Pi package install/remove/update: not a PI WEB config key; after a mutation, type <code>/reload</code> in each idle PI WEB session on the target machine to refresh Pi runtime resources such as extensions, skills, prompt templates, themes, and context/system prompt files as supported by Pi. Reload the browser page separately for PI WEB browser plugin changes. A routine session daemon restart is not required.</li>
-                <li><code>shortcuts</code>: saved settings apply in the browser after config refresh/save.</li>
+                <li><code>plugins</code>: reload the browser tab after changing OMP Web plugin enablement.</li>
+                <li><code>shortcuts</code>: applies after settings save/config refresh.</li>
               </ul>
             </section>
 
             <section id="global-config">
               <h2>Global config example</h2>
               <p>
-                <code>pi-web install</code> creates the initial file. You can also save PI WEB config settings from
-                <strong>Settings → General</strong>, <strong>Settings → PI WEB plugins</strong>,
-                <strong>Settings → Keyboard</strong>, and <strong>Settings → Session daemon</strong>. Machine-affecting
-                Settings fields target the selected machine; gateway host/port/allowed-hosts and keyboard shortcuts stay
-                local. Pi package operations live separately under <strong>Settings → Pi packages</strong>.
+                In the source workflow, create this inherited config file directly or save supported fields from
+                Settings. OMP runtime values are read by sessiond at startup; a web/API reload does not apply them.
               </p>
               <div class="code-card">
                 <div class="copy-row">
@@ -205,8 +174,8 @@
   },
   "maxUploadBytes": 67108864,
   "agent": {
-    "command": "pi",
-    "dir": "~/agent-profiles/research"
+    "command": "omp",
+    "dir": "~/.omp/agent"
   },
   "spawnSessions": true,
   "subsessions": false,
@@ -250,9 +219,8 @@
               </p>
               <p>
                 Project-local <code>uploads.defaultFolder</code> overrides the global upload destination for workspaces in
-                that project. Current PI WEB servers include this workspace-effective value on local and federated
-                workspace responses; older remote servers may omit it and the browser falls back to the global/default
-                upload folder.
+                that project. The workspace-effective response field is inherited from PI WEB; remote/federated
+                compatibility has not yet been validated for OMP Web.
               </p>
               <p>
                 Plugins may own separate project files, such as <code>.pi-web/tasks.json</code> for the built-in Workspace
@@ -271,7 +239,7 @@
                 are edited for the selected machine; gateway host/port/allowed-hosts, keyboard shortcuts, and machine
                 registry/tokens stay local.
               </p>
-              <div class="table-scroll" role="region" aria-label="PI WEB configuration matrix" tabindex="0">
+              <div class="table-scroll" role="region" aria-label="OMP Web configuration matrix" tabindex="0">
                 <table class="config-matrix">
                   <thead>
                     <tr>
@@ -334,39 +302,39 @@
                       <td>Restart web/API and session daemon on that machine</td>
                     </tr>
                     <tr>
-                      <td>Companion CLI command</td>
+                      <td>Agent executable</td>
                       <td><code>agent.command</code></td>
                       <td><code>PI_WEB_AGENT_COMMAND</code></td>
                       <td>Global/session daemon</td>
                       <td>Not supported locally</td>
-                      <td>Restart session daemon on that machine; affects doctor/status/update checks</td>
+                      <td>Restart sessiond; non-Pi commands start with <code>acp</code>, while a canonical Pi companion command selects the embedded compatibility runtime</td>
                     </tr>
                     <tr>
                       <td>Agent profile state directory</td>
                       <td><code>agent.dir</code></td>
-                      <td><code>PI_WEB_AGENT_DIR</code> (<code>PI_CODING_AGENT_DIR</code> for Pi compatibility)</td>
+                      <td><code>PI_WEB_AGENT_DIR</code></td>
                       <td>Global/session daemon</td>
                       <td>Not supported locally</td>
-                      <td>Restart session daemon on that machine; affects auth, models, settings, sessions, Pi packages, and package-backed plugins</td>
+                      <td>Restart sessiond; affects the selected runtime's authentication, settings, models, and sessions</td>
                     </tr>
                     <tr>
-                      <td>Agent can spawn sessions</td>
+                      <td>Pi compatibility runtime can spawn sessions</td>
                       <td><code>spawnSessions</code></td>
                       <td><code>PI_WEB_SPAWN_SESSIONS</code></td>
                       <td>Global/session daemon</td>
                       <td>Not supported locally</td>
-                      <td>Restart session daemon on that machine</td>
+                      <td>Pi compatibility mode only; restart session daemon on that machine</td>
                     </tr>
                     <tr>
-                      <td>Tracked subsessions (beta)</td>
+                      <td>Pi compatibility tracked subsessions (beta)</td>
                       <td><code>subsessions</code></td>
                       <td><code>PI_WEB_SUBSESSIONS</code></td>
                       <td>Global/session daemon</td>
                       <td>Not supported locally; also requires <code>spawnSessions</code></td>
-                      <td>Restart session daemon on that machine</td>
+                      <td>Pi compatibility mode only; restart session daemon on that machine</td>
                     </tr>
                     <tr>
-                      <td>PI WEB plugin enablement/settings</td>
+                      <td>OMP Web plugin enablement/settings</td>
                       <td><code>plugins.&lt;id&gt;.enabled</code>, <code>plugins.&lt;id&gt;.settings</code></td>
                       <td>—</td>
                       <td>Global</td>
@@ -455,20 +423,20 @@
                       <td>Restart web/API; advanced state override</td>
                     </tr>
                     <tr>
-                      <td>Agent profile session storage directory</td>
+                      <td>OMP ACP session directory</td>
                       <td>—</td>
-                      <td><code>PI_WEB_AGENT_SESSION_DIR</code> (<code>PI_CODING_AGENT_SESSION_DIR</code> for Pi compatibility)</td>
+                      <td><code>PI_WEB_AGENT_SESSION_DIR</code></td>
                       <td>Session daemon env</td>
-                      <td>Not supported locally</td>
-                      <td>Restart session daemon; env-only session storage override</td>
+                      <td>Rejected for OMP</td>
+                      <td>Unset it; current OMP ACP discovery ignores custom directories</td>
                     </tr>
                     <tr>
-                      <td>Agent profile state directory</td>
+                      <td>OMP profile state directory</td>
                       <td>—</td>
-                      <td><code>PI_WEB_AGENT_DIR</code> (<code>PI_CODING_AGENT_DIR</code> for Pi compatibility)</td>
+                      <td><code>PI_WEB_AGENT_DIR</code></td>
                       <td>Web/API + session daemon env</td>
                       <td>Not supported locally</td>
-                      <td>Restart services</td>
+                      <td>Restart sessiond</td>
                     </tr>
                     <tr>
                       <td>Skip update checks</td>
@@ -486,28 +454,18 @@
             <section id="path-access">
               <h2>External path access</h2>
               <p>
-                <code>pathAccess.allowedPaths</code> grants PI WEB's file explorer and absolute <code>@</code> path
-                completions access to specific filesystem roots outside the current workspace. By default,
-                workspace-relative file reads stay inside the workspace and absolute paths are denied.
+                <code>pathAccess.allowedPaths</code> grants OMP Web's file explorer and absolute <code>@</code> path
+                completions access to configured roots outside the current workspace. Workspace-relative reads stay
+                inside the workspace and absolute paths are denied by default.
               </p>
-              <p>Accepted root forms:</p>
-              <ul>
-                <li>Unix absolute paths, for example <code>/opt/reference</code>.</li>
-                <li>Home-relative paths, for example <code>~/SDKs</code>.</li>
-                <li>Windows absolute paths on Windows hosts, for example <code>C:\Users\dev\SDKs</code>.</li>
-              </ul>
+              <p>Accepted root forms include host-absolute paths such as <code>/opt/reference</code> and home-relative paths such as <code>~/SDKs</code>.</p>
               <p>
-                When an absolute request is served, PI WEB expands <code>~</code>, canonicalizes configured roots with
-                <code>realpath</code>, requires roots to be existing directories, and rejects symlink escapes outside the
-                allowed roots.
-              </p>
-              <p>
-                In <strong>Settings → General</strong>, external filesystem roots are saved on the selected machine.
-                Gateway host, port, and allowed-hosts fields stay on the gateway config.
+                OMP Web expands <code>~</code>, canonicalizes configured roots with <code>realpath</code>, requires
+                existing directories, and rejects symlink escapes outside the allowed roots.
               </p>
               <div class="callout warning">
-                This is not a sandbox for the underlying Pi Coding Agent or your OS user. It only controls PI WEB UI/API
-                file exposure outside a workspace. Add only roots you trust PI WEB to list and read through the browser UI.
+                This setting is not a sandbox for the underlying OMP process or OS user. It only controls OMP Web UI/API
+                file exposure outside a workspace. Add only roots you trust OMP Web to list and read.
               </div>
             </section>
 
@@ -520,7 +478,7 @@
                 global value for workspaces in that project.
               </p>
               <p>
-                The value must be a non-empty workspace-relative folder. PI WEB normalizes repeated separators and
+                The value must be a non-empty workspace-relative folder. OMP Web normalizes repeated separators and
                 backslashes to <code>/</code>, and rejects absolute paths or <code>..</code> traversal. In the upload
                 dialog only, clearing the destination field uploads that batch to the workspace root.
               </p>
@@ -530,79 +488,92 @@
                 batch/file, and conflicts or errors stay visible in the upload progress UI.
               </p>
               <p>
-                For machine federation, Settings saves the global upload default on the selected machine. Current remote
-                PI WEB servers also return workspace-effective upload defaults on workspace responses; older remote
-                servers may omit them and the browser falls back to the global/default upload folder.
+                Machine-federated upload behavior is inherited from PI WEB and has not yet been validated for the
+                downstream OMP runtime.
               </p>
             </section>
 
             <section id="agent-runtime">
-              <h2>Pi-compatible agent profile and companion CLI</h2>
+              <h2>OMP ACP runtime and profile</h2>
               <p>
-                <code>agent.command</code> selects the Pi-compatible companion CLI used by <code>pi-web doctor</code> and,
-                when it can be generated safely, package-managed update commands. It defaults to <code>pi</code>. This
-                setting does <strong>not</strong> replace the embedded runtime: every session continues to use PI WEB's
-                bundled Pi SDK.
+                <code>agent.command</code> defaults to <code>omp</code>. For every command other than a canonical Pi
+                companion command, sessiond launches the configured executable with the <code>acp</code> subcommand,
+                so the normal child command is <code>omp acp</code>. The executable must be on sessiond's
+                <code>PATH</code> or configured as a host-absolute executable path.
               </p>
+              <div class="callout warning">
+                An explicit command whose filename is the canonical Pi companion name—for example <code>pi</code>,
+                <code>/path/to/pi</code>, or <code>pi.exe</code>—intentionally selects the inherited embedded Pi SDK.
+                Pi compatibility mode does not spawn <code>&lt;command&gt; acp</code>; it retains Pi session-directory,
+                capability, and permission semantics. Use the default <code>omp</code> command for OMP ACP.
+              </div>
               <p>
-                <code>agent.dir</code> selects the Pi-compatible state profile used for auth providers, models, settings,
-                sessions, Pi packages, and Pi-package-backed PI WEB plugin discovery. It defaults to
-                <code>~/.pi/agent</code> only for a canonical Pi companion command. The directory must use the data layout
-                supported by the bundled Pi SDK; PI WEB does not load or convert incompatible fork formats, migrate
-                profile data, or repartition PI WEB-managed archives when the profile changes.
+                <code>agent.dir</code> selects the active runtime's profile/state directory and defaults to
+                <code>~/.omp/agent</code> for OMP. Keep it separate from <code>~/.pi/agent</code> and from OMP Web's
+                inherited <code>~/.pi-web</code> application data.
               </p>
               <div class="code-card">
                 <pre><code>{
   "agent": {
-    "command": "pi-lab",
-    "dir": "/opt/pi-profiles/lab"
+    "command": "omp",
+    "dir": "~/.omp/agent"
   }
 }</code></pre>
               </div>
               <p>
-                An alternate command always requires an explicit state directory. The command must be a safe bare
-                executable name such as <code>pi-lab</code> or a host-absolute executable path such as
-                <code>/opt/pi/bin/pi</code>; relative paths, shell expressions, and launcher strings are rejected. The
-                state directory must be host-absolute or start with <code>~</code>. In a federated save, the gateway
-                transports Unix and Windows absolute paths without reinterpreting them, and the target machine validates
-                and returns the persisted profile.
+                <code>PI_WEB_AGENT_COMMAND</code> overrides the executable, and <code>PI_WEB_AGENT_DIR</code> overrides
+                the profile directory. In OMP ACP mode, OMP Web refuses to start sessiond when
+                <code>PI_WEB_AGENT_SESSION_DIR</code> is set because current OMP ACP session discovery ignores custom
+                directories. This fail-closed behavior prevents default-store sessions from appearing inside an
+                apparently isolated deployment. Explicitly selecting a canonical Pi companion command is the
+                compatibility exception.
+              </p>
+              <h3>Runtime lifecycle</h3>
+              <p>
+                In OMP ACP mode, sessiond resolves these values once at startup, creates one long-lived OMP child and
+                ACP v1 client connection over stdin/stdout, and owns child cleanup. The web/API and client talk to
+                sessiond; they do not import the OMP TypeScript SDK or own <code>omp acp</code>.
               </p>
               <p>
-                Environment variables take precedence over the config file. <code>PI_WEB_AGENT_COMMAND</code> selects the
-                companion CLI, <code>PI_WEB_AGENT_DIR</code> sets the profile state directory, and
-                <code>PI_WEB_AGENT_SESSION_DIR</code> overrides session storage separately from <code>agent.dir</code>. The
-                legacy <code>PI_CODING_AGENT_DIR</code> and <code>PI_CODING_AGENT_SESSION_DIR</code> names apply only to a
-                canonical Pi companion command; PI WEB never derives ambient environment-variable names from an arbitrary
-                command. Use the explicit <code>PI_WEB_AGENT_*</code> names for alternate commands.
-                <code>PI_WEB_AGENT_DIR</code> is an unconditional override, while a legacy
-                <code>PI_CODING_AGENT_DIR</code> override stops applying when Settings selects an alternate command so the
-                command and directory can transition together.
+                Restart sessiond after changing the command, profile, active runtime authentication state, or
+                daemon-loaded code. Remove any <code>PI_WEB_AGENT_SESSION_DIR</code> value rejected by OMP ACP mode
+                before restarting. Stop and rerun <code>npm run start:sessiond</code> for a source process. If the
+                checkout already uses the inherited systemd user unit, run
+                <code>systemctl --user restart pi-web-sessiond.service</code>. Web/client reloads do not apply
+                sessiond changes.
               </p>
-              <p>
-                The session daemon resolves the persisted desired values plus its environment once at startup. That
-                secret-free active profile stays fixed for the daemon lifetime. <strong>Settings → Session daemon</strong>
-                saves command and directory together as desired configuration and shows whether the profile is active,
-                needs a restart, or cannot be compared. Until the daemon restarts, sessions, Pi package operations,
-                package-backed plugin discovery, status/install detection, and update planning continue to use the
-                daemon-owned active profile; a web/API restart recovers that same active profile instead of applying the
-                newly saved values.
-              </p>
+              <h3 id="permissions">ACP permissions</h3>
               <div class="callout warning">
-                If the session daemon cannot report a valid active profile, profile-dependent package and plugin
-                operations report unavailable instead of falling back to independently resolved config. A package-managed
-                update command is shown only when PI WEB can preserve the active profile with a recognized, safe Pi
-                companion CLI; otherwise the command is omitted. Remote profile editing likewise requires advertised
-                support, and the gateway rejects a remote save if the target does not return the requested profile.
-                Restart the session daemon on the selected machine to establish the next active profile.
+                In OMP ACP mode, permission requests that require interactive confirmation are denied because OMP Web
+                does not yet have an approval UI. OMP Web never silently approves a request. Operations already allowed
+                by deliberate OMP policy or tool settings can run without a prompt; keep those pre-approvals narrow.
+                Pi compatibility mode retains inherited Pi permission and capability behavior instead. Browser ACP
+                approval remains future work.
+              </div>
+              <p>
+                Upstream <a href="https://github.com/jmfederico/pi-web/pull/57">PI WEB PR #57</a> added Pi-compatible
+                companion-command and profile settings while keeping sessions on PI WEB's embedded Pi SDK. OMP Web
+                adds the actual OMP runtime integration through <code>omp acp</code> and deliberately preserves the
+                canonical Pi companion command as an explicit compatibility fallback.
+              </p>
+              <div class="callout">
+                Remote profile editing, package-manager UI flows, update planning, and managed-service installation are
+                inherited surfaces that have not yet been validated for the downstream OMP runtime.
               </div>
             </section>
 
             <section id="session-tools">
-              <h2>Session daemon tools</h2>
+              <h2>Pi compatibility session daemon tools</h2>
+              <div class="callout warning">
+                The inherited <code>spawnSessions</code> and <code>subsessions</code> settings apply only when a canonical
+                Pi companion command selects the embedded Pi compatibility runtime. They do not inject tools into OMP
+                ACP sessions; OMP tool availability comes from the active OMP profile and runtime.
+              </div>
               <h3><code>spawnSessions</code></h3>
               <p>
-                Boolean. Controls whether agents receive the <code>spawn_session</code> tool. Defaults to
-                <code>true</code>. Set it to <code>false</code> if you do not want an agent to start independent PI WEB sessions.
+                In Pi compatibility mode, this Boolean controls whether agents receive the <code>spawn_session</code>
+                tool. It defaults to <code>true</code>. Set it to <code>false</code> if you do not want an agent to start
+                independent OMP Web sessions.
               </p>
               <p>Environment override: <code>PI_WEB_SPAWN_SESSIONS=0|1|true|false</code>.</p>
 
@@ -620,7 +591,7 @@
               </p>
               <p>
                 At a join point, after finishing its independent work, the parent calls
-                <code>yield_to_subsessions</code> alone as the final action in its tool batch. Pi ends a tool batch early
+                <code>yield_to_subsessions</code> alone as the final action in its tool batch. The active runtime ends a tool batch early
                 only when every result in that batch is terminating. If any tracked child is still working, the action
                 ends the current agent run so the parent becomes idle. If none are working, it does not end the run and
                 clearly reports that there is nothing to wait for.
@@ -636,7 +607,7 @@
                 or change control flow. They are for deliberate inspection or recovery, not completion polling. While a
                 child works, agent-facing <code>check_subsession</code> and <code>read_subsession</code> withhold partial
                 output and direct the parent to continue independent work or yield at the join point. Output becomes
-                available when the child stops. In notices and inspection results, PI WEB guidance precedes a labeled
+                available when the child stops. In notices and inspection results, OMP Web guidance precedes a labeled
                 marker and the child output or transcript always comes last.
               </p>
               <p>
@@ -650,13 +621,13 @@
             <section id="completion-tools">
               <h2>Optional completion tools</h2>
               <p>
-                File and path <code>@</code> completions work without extra tools. If <code>fzf</code> is available on the
-                PI WEB server's <code>PATH</code>, PI WEB uses it to improve completion filtering and ranking; otherwise it
+                File and path <code>@</code> completions work without extra tools. If <code>fzf</code> is available on
+                OMP Web's <code>PATH</code>, OMP Web uses it to improve completion filtering and ranking; otherwise it
                 falls back to built-in ranking.
               </p>
               <div class="doc-actions">
                 <a class="button primary" href="install">Install guide</a>
-                <a class="button" href="config.md">Markdown reference</a>
+                <a class="button" href="faq#acp-recovery">Recovery guide</a>
               </div>
             </section>
           </div>
@@ -666,16 +637,14 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>PI WEB docs</span>
+        <span>OMP Web configuration · downstream fork of PI WEB.</span>
         <div class="footer-links">
           <a href="./">Home</a>
-          <a href="remote-first">Remote-first</a>
-          <a href="machines">Fleet</a>
           <a href="install">Install</a>
           <a href="config">Config</a>
-          <a href="plugins">Plugins</a>
           <a href="faq">FAQ</a>
-          <a href="https://github.com/jmfederico/pi-web">GitHub</a>
+          <a href="https://github.com/jeffscottward/omp-web">GitHub</a>
+          <a href="https://github.com/jmfederico/pi-web">Upstream PI WEB</a>
         </div>
       </div>
     </footer>

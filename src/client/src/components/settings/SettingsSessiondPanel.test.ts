@@ -19,17 +19,22 @@ describe("settings-sessiond-panel layout", () => {
 
     expectTextOrder(rendered, [
       "Session daemon",
-      "Select the Pi-compatible agent profile and companion CLI for Lab Mac (remote machine).",
+      "Select the OMP-compatible agent profile and ACP executable for Lab Mac (remote machine).",
       "Reload",
-      "Pi-compatible agent profile restart required on Lab Mac (remote machine)",
-      "Run <code>pi-web restart</code> on that machine",
+      "OMP-compatible agent profile restart required on Lab Mac (remote machine)",
+      "Run <code>npm run start:sessiond</code> from the source checkout on that machine",
       "Config file",
-      "Companion CLI command",
+      "OMP ACP executable",
       "agent-lab",
+      "Set the OMP ACP executable the session daemon uses to start and run sessions.",
       "Profile state directory",
       "/srv/agent-lab",
       "Allow agents to start sessions",
     ]);
+    expect(rendered).toContain('placeholder="omp"');
+    expect(rendered).toContain('placeholder="~/.omp/agent or ~/agent-profiles/work"');
+    expect(rendered).toContain("<code>pi-web-sessiond.service</code>");
+    expect(rendered).not.toContain("bundled OMP SDK");
   });
 
   it("orders save/load notices before the restart notice and settings content", () => {
@@ -44,7 +49,7 @@ describe("settings-sessiond-panel layout", () => {
     expectTextOrder(rendered, [
       "Failed to save session-daemon config.",
       "Session daemon settings saved.",
-      "Pi-compatible agent profile restart required on local (local gateway)",
+      "OMP-compatible agent profile restart required on local (local gateway)",
       "Config file",
     ]);
   });

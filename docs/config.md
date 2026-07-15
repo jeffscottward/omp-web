@@ -1,27 +1,23 @@
-# PI WEB configuration reference
+# OMP Web configuration reference
 
-PI WEB configuration covers the machine-local and project-local settings you usually need: the web/API bind address, trusted development-host settings, UI preferences, plugin enablement, file-explorer path access, manual upload defaults, upload limits, Pi-compatible agent profiles and companion CLIs, and session-daemon tools.
+OMP Web retains PI WEB's existing config-file locations and `PI_WEB_*` environment-variable names for compatibility. The downstream-specific runtime settings select the agent executable and profile used by sessiond.
 
-This file is the markdown reference for agents and package consumers. The website page is <https://pi-web.dev/config>.
+The current downstream validation scope is local operation from a source checkout. Remote/federated behavior, package-manager UI flows, reverse-proxy deployment, and managed-service installation described by upstream PI WEB are not downstream support claims until they are separately validated.
 
 ## Config files
 
-PI WEB uses two config files:
+OMP Web retains two inherited config files:
 
-- **Global PI WEB config:** `$PI_WEB_CONFIG`, or `$XDG_CONFIG_HOME/pi-web/config.json`, or `~/.config/pi-web/config.json`.
-- **Project-local PI WEB config:** `<project>/.pi-web/config.json` for commit-able project settings.
+- **Global OMP Web config:** `$PI_WEB_CONFIG`, or `$XDG_CONFIG_HOME/pi-web/config.json`, or `~/.config/pi-web/config.json`.
+- **Project-local OMP Web config:** `<project>/.pi-web/config.json` for commit-able project settings.
 
-Each PI WEB machine has its own config. When using Fleet/machine federation, Settings uses the selected machine for config that affects work running there: the Pi-compatible agent profile and companion CLI, session daemon tools, PI WEB plugin enablement, external path access, and upload defaults. Gateway/browser-only settings stay local to the gateway: keyboard shortcuts, remote machine registry/tokens, and gateway host/port/allowed-hosts. Remote servers that do not advertise selected-machine settings support report those settings as unavailable instead of silently falling back to the gateway.
+The environment-variable and `.pi-web` names are compatibility surfaces; they do not by themselves select the embedded Pi runtime. OMP runtime state defaults separately to `~/.omp/agent`.
 
-Pi package settings are separate from PI WEB config. They live in Pi's package-manager settings on the target machine and are managed by Pi (`pi install`, `pi remove`, `pi update`) or **Settings → Pi packages**. In a federated setup, **Settings → Pi packages** targets the currently selected machine. The PI WEB `plugins` config key only enables or disables discovered PI WEB browser plugins on the machine whose config you are editing; it does not install, remove, or update Pi packages.
+For the current source workflow, start the web/API and sessiond processes manually as described in the [installation guide](install.html). The upstream `pi-web install` and npm publication flows are not OMP Web installation instructions.
 
-If you installed services with a custom config path, rerun `pi-web install --config /path/to/config.json` after changing that path or after upgrading from a version that only applied the custom path to the web service. This regenerates service files so the web/API and session daemon use the same `PI_WEB_CONFIG`.
+## Deployment scope
 
-## Reverse-proxy deployment paths
-
-The deployment path is not a PI WEB config-file key or environment setting. The published client is portable: one build works at `/` and at canonical trailing-slash prefixes such as `/ai/` or `/test/ai/`.
-
-For a nested deployment, redirect the slashless prefix to the trailing-slash URL, strip the prefix before forwarding to PI WEB, and proxy authenticated HTTP and WebSocket traffic through the same location. Relative browser and PWA URLs then stay within that prefix. See the [reverse proxy installation guide](https://pi-web.dev/install#reverse-proxy-prefix) for a complete Nginx example.
+The documented downstream default is the local bind at `127.0.0.1:8504`. Do not treat inherited reverse-proxy, machine-federation, or public deployment settings as validated OMP Web deployment guidance.
 
 ## Precedence and reloads
 
@@ -33,17 +29,17 @@ defaults → global config file → environment overrides
 
 Supported project-local settings are then applied for that project's workspaces. For upload defaults, `<project>/.pi-web/config.json` overrides the global value.
 
-Environment overrides include `PI_WEB_HOST`, `PI_WEB_PORT` / `PORT`, `PI_WEB_ALLOWED_HOSTS`, `PI_WEB_MAX_UPLOAD_BYTES`, `PI_WEB_AGENT_COMMAND`, `PI_WEB_AGENT_DIR`, `PI_WEB_AGENT_SESSION_DIR`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR` for Pi compatibility, `PI_WEB_SPAWN_SESSIONS`, and `PI_WEB_SUBSESSIONS`.
+Downstream runtime overrides include `PI_WEB_AGENT_COMMAND` and `PI_WEB_AGENT_DIR`. In the default OMP ACP mode, OMP Web rejects `PI_WEB_AGENT_SESSION_DIR`: the current OMP ACP server accepts `--session-dir` for new sessions but ignores it during session discovery, so the setting would create a false isolation boundary. Other `PI_WEB_*` settings remain inherited application configuration; legacy Pi aliases are not part of the documented OMP ACP contract unless separately validated.
 
 Process restarts depend on the key:
 
 - `host` / `port`: restart the gateway web/API service or process.
 - `maxUploadBytes`: restart both the web/API process and the session daemon on that machine.
-- `agent.command` / `agent.dir` / `spawnSessions` / `subsessions`: restart the session daemon on that machine.
+- `agent.command` / `agent.dir` / `spawnSessions` / `subsessions`: restart the session daemon on that machine. Removing a `PI_WEB_AGENT_SESSION_DIR` value rejected by OMP ACP mode also requires a restart.
 - `pathAccess`: applies on the next request; existing file views may need a browser refresh.
 - `uploads.defaultFolder`: applies to newly opened Files upload dialogs and new direct drag/drop batches after config/workspace refresh.
-- `plugins`: reload the browser tab after changing PI WEB plugin enablement.
-- Pi package install/remove/update: not a PI WEB config key; after a mutation, type `/reload` in each idle PI WEB session on the target machine to refresh Pi runtime resources such as extensions, skills, prompt templates, themes, and context/system prompt files as supported by Pi. Reload the browser page separately for PI WEB browser plugin changes. A routine session daemon restart is not required.
+- `plugins`: reload the browser tab after changing OMP Web plugin enablement.
+- OMP profile, package, or runtime-resource changes: restart sessiond when its long-lived ACP child must observe the new state. Downstream browser package-management flows have not yet been validated.
 - `shortcuts`: saved settings apply in the browser after config refresh/save.
 
 ## Global config example
@@ -60,8 +56,8 @@ Process restarts depend on the key:
   },
   "maxUploadBytes": 67108864,
   "agent": {
-    "command": "pi",
-    "dir": "~/agent-profiles/research"
+    "command": "omp",
+    "dir": "~/.omp/agent"
   },
   "spawnSessions": true,
   "subsessions": false,
@@ -95,7 +91,7 @@ Project-local config lives at `<project>/.pi-web/config.json`. Use it for settin
 
 Project-local `pathAccess.allowedPaths` entries are merged after the global list and deduplicated. Paths must still be host-absolute or `~`-prefixed; relative roots are not supported.
 
-Project-local `uploads.defaultFolder` overrides the global upload destination for workspaces in that project. Current PI WEB servers include this workspace-effective value on the existing workspace responses used locally and through machine federation. Older remote servers may omit the optional field; the browser falls back to the global/default upload folder.
+Project-local `uploads.defaultFolder` overrides the global upload destination for workspaces in that project. This workspace-effective field is inherited from PI WEB; remote/federated compatibility has not yet been validated for OMP Web.
 
 Plugins may own separate project files, such as `.pi-web/tasks.json` for the built-in Workspace Tasks plugin.
 
@@ -112,10 +108,10 @@ Rows with JSON key `—` are runtime-only environment variables, not config-file
 | External filesystem roots | `pathAccess.allowedPaths` | — | Global + project | **Merges**: global roots first, then project roots; duplicates removed | Next file request; refresh existing views if needed |
 | Manual file upload default folder | `uploads.defaultFolder` | — | Global + project | **Overrides**: project value wins for workspaces in that project; otherwise global/default applies | New Upload dialogs and direct drag/drop batches after config/workspace refresh |
 | Upload/body limit | `maxUploadBytes` | `PI_WEB_MAX_UPLOAD_BYTES` | Global | Not supported locally | Restart web/API and session daemon on that machine |
-| Companion CLI command | `agent.command` | `PI_WEB_AGENT_COMMAND` | Global/session daemon | Not supported locally | Restart session daemon on that machine; affects doctor/status/update checks |
-| Agent profile state directory | `agent.dir` | `PI_WEB_AGENT_DIR` (`PI_CODING_AGENT_DIR` for Pi compatibility) | Global/session daemon | Not supported locally | Restart session daemon on that machine; affects auth, models, settings, sessions, Pi packages, and package-backed plugins |
-| Agent can spawn sessions | `spawnSessions` | `PI_WEB_SPAWN_SESSIONS` | Global/session daemon | Not supported locally | Restart session daemon on that machine |
-| Tracked subsessions (beta) | `subsessions` | `PI_WEB_SUBSESSIONS` | Global/session daemon | Not supported locally; also requires `spawnSessions` | Restart session daemon on that machine |
+| Agent executable | `agent.command` | `PI_WEB_AGENT_COMMAND` | Global/session daemon | Not supported locally | Restart sessiond; non-Pi commands start with `acp`, while a canonical Pi companion command selects the embedded Pi compatibility runtime |
+| Agent profile state directory | `agent.dir` | `PI_WEB_AGENT_DIR` | Global/session daemon | Not supported locally | Restart sessiond; affects the selected runtime's authentication, settings, models, and sessions |
+| Pi compatibility runtime can spawn sessions | `spawnSessions` | `PI_WEB_SPAWN_SESSIONS` | Global/session daemon | Not supported locally | Pi compatibility mode only; restart session daemon on that machine |
+| Pi compatibility tracked subsessions (beta) | `subsessions` | `PI_WEB_SUBSESSIONS` | Global/session daemon | Not supported locally; also requires `spawnSessions` | Pi compatibility mode only; restart session daemon on that machine |
 | Plugin enablement/settings | `plugins.<id>.enabled`, `plugins.<id>.settings` | — | Global | Not core local config; plugins may read their own project files | Reload browser tab |
 | Keyboard shortcuts | `shortcuts.<actionId>` | — | Global | Not supported locally | Applies after settings save/config refresh |
 | Project config version | `version` | — | Project | Project-local only; must be `1` when present | Next project-config read |
@@ -128,35 +124,34 @@ Rows with JSON key `—` are runtime-only environment variables, not config-file
 | Web-to-daemon URL | — | `PI_WEB_SESSIOND_URL` | Web/API env | Not supported locally | Restart web/API |
 | Projects storage file | — | `PI_WEB_PROJECTS_FILE` | Web/API + session daemon env | Not supported locally | Restart services; advanced state override |
 | Remote machines storage file | — | `PI_WEB_MACHINES_FILE` | Web/API env | Not supported locally | Restart web/API; advanced state override |
-| Agent profile session storage directory | — | `PI_WEB_AGENT_SESSION_DIR` (`PI_CODING_AGENT_SESSION_DIR` for Pi compatibility) | Session daemon env | Not supported locally | Restart session daemon; env-only session storage override |
-| Agent profile state directory | — | `PI_WEB_AGENT_DIR` (`PI_CODING_AGENT_DIR` for Pi compatibility) | Web/API + session daemon env | Not supported locally | Restart services |
+| OMP ACP session directory | — | `PI_WEB_AGENT_SESSION_DIR` | Session daemon env | Rejected for OMP | Unset it; current OMP ACP discovery ignores custom directories |
+| OMP profile state directory | — | `PI_WEB_AGENT_DIR` | Web/API + session daemon env | Not supported locally | Restart sessiond |
 | Skip update checks | — | `PI_WEB_SKIP_VERSION_CHECK`, `PI_WEB_OFFLINE`, `PI_SKIP_VERSION_CHECK`, `PI_OFFLINE` | Web/API env | Not supported locally | Restart web/API after env changes |
 
 ## Key details
 
 ### Managed data directory
 
-`PI_WEB_DATA_DIR` sets the root for PI WEB-managed runtime state and defaults to `~/.pi-web`. Unless a more specific path override is configured, PI WEB stores its project and machine registries, locally discovered plugins, default session-daemon socket, and session archives beneath this root.
+`PI_WEB_DATA_DIR` sets the root for OMP Web-managed application state and defaults to `~/.pi-web`. Unless a more specific path override is configured, OMP Web stores its project and machine registries, locally discovered plugins, default session-daemon socket, and session archives beneath this root.
 
-This setting does not change the PI WEB config file selected by `PI_WEB_CONFIG` or Pi-owned state such as the active session files selected by `PI_CODING_AGENT_SESSION_DIR`.
+This setting does not change the OMP profile selected by `agent.dir` / `PI_WEB_AGENT_DIR`, which defaults to `~/.omp/agent`.
 
 ### External path access
 
-`pathAccess.allowedPaths` grants PI WEB's file explorer and absolute `@` path completions access to specific filesystem roots outside the current workspace.
+`pathAccess.allowedPaths` grants OMP Web's file explorer and absolute `@` path completions access to specific filesystem roots outside the current workspace.
 
-By default, workspace-relative file reads stay inside the workspace and absolute paths are denied. Add only roots you trust PI WEB to list and read through the browser UI.
+By default, workspace-relative file reads stay inside the workspace and absolute paths are denied. Add only roots you trust OMP Web to list and read through the browser UI.
 
 Accepted root forms:
 
 - Unix absolute paths: `/opt/reference`
 - Home-relative paths: `~/SDKs`
-- Windows absolute paths on Windows hosts: `C:\Users\dev\SDKs`
 
-When an absolute request is served, PI WEB expands `~`, canonicalizes the configured roots with `realpath`, requires roots to be existing directories, and rejects symlink escapes outside the allowed roots.
+When an absolute request is served, OMP Web expands `~`, canonicalizes the configured roots with `realpath`, requires roots to be existing directories, and rejects symlink escapes outside the allowed roots.
 
 In **Settings → General**, external filesystem roots are saved on the selected machine. Gateway host, port, and allowed-hosts fields stay on the gateway config.
 
-This is not a sandbox for the underlying Pi Coding Agent or your OS user. It only controls PI WEB UI/API file exposure outside a workspace.
+This is not a sandbox for the underlying OMP process or your OS user. It only controls OMP Web UI/API file exposure outside a workspace.
 
 ### Manual upload defaults
 
@@ -175,56 +170,62 @@ The Files panel can upload one or more files in two ways:
 }
 ```
 
-The value must be a non-empty workspace-relative folder. PI WEB normalizes repeated separators and backslashes to `/`, and rejects absolute paths or `..` traversal. In the upload dialog only, clearing the destination field uploads that batch to the workspace root.
+The value must be a non-empty workspace-relative folder. OMP Web normalizes repeated separators and backslashes to `/`, and rejects absolute paths or `..` traversal. In the upload dialog only, clearing the destination field uploads that batch to the workspace root.
 
 Manual uploads use the workspace file-write path: paths stay workspace-relative, parent folder creation is enabled by default, and overwrite is disabled by default. Direct drag/drop always keeps `overwrite` off; the review dialog lets you explicitly enable overwrite when needed. Browser-owned XHR progress is shown per batch/file, conflicts and errors stay visible in the upload progress UI, and the final file-write response is the source of truth.
 
-For machine federation, Settings saves the global upload default on the selected machine. Current remote PI WEB servers also return `workspace.effectiveConfig.uploads.defaultFolder` on the existing workspace-list response. Older remote servers can omit that optional field without breaking clients; the Files panel falls back to the global/default upload folder.
+For machine federation, Settings saves the global upload default on the selected machine. This behavior is inherited from PI WEB and has not yet been validated for the downstream OMP runtime.
 
 The per-request size limit is still controlled by `maxUploadBytes` / `PI_WEB_MAX_UPLOAD_BYTES` on the machine serving the upload.
 
-### Pi-compatible agent profile and companion CLI
+### OMP ACP runtime and profile
 
-`agent.command` selects the Pi-compatible companion CLI used by `pi-web doctor` and, when it can be generated safely, package-managed update commands. It defaults to `pi`. This setting does **not** replace the embedded runtime: every session continues to use PI WEB's bundled Pi SDK.
+`agent.command` defaults to `omp`. For every command other than a canonical Pi companion command, sessiond launches the configured executable with the `acp` subcommand, so the normal child command is `omp acp`. The executable must be on `PATH` in the environment that starts sessiond, or be configured as a host-absolute path.
 
-`agent.dir` selects the Pi-compatible state profile used for auth providers, models, settings, sessions, Pi packages, and Pi-package-backed PI WEB plugin discovery. It defaults to `~/.pi/agent` only for a canonical Pi companion command. The directory must use the data layout supported by the bundled Pi SDK; PI WEB does not load or convert incompatible fork formats, migrate profile data, or repartition PI WEB-managed archives when the profile changes.
+An explicit command whose filename is the canonical Pi companion name—for example `pi`, `/path/to/pi`, or `pi.exe`—intentionally selects the inherited embedded Pi SDK instead. Pi compatibility mode does not spawn `<command> acp`; it retains Pi session-directory and capability semantics, and the ACP permission-denial guarantee below does not apply. Use the default `omp` command for the OMP ACP runtime.
+
+`agent.dir` selects the active runtime's profile/state directory and defaults to `~/.omp/agent` for OMP. Keep OMP state separate from `~/.pi/agent`, which belongs to Pi Coding Agent, and from `~/.pi-web`, which stores inherited OMP Web application data.
 
 ```json
 {
   "agent": {
-    "command": "pi-lab",
-    "dir": "/opt/pi-profiles/lab"
+    "command": "omp",
+    "dir": "~/.omp/agent"
   }
 }
 ```
 
-An alternate command always requires an explicit state directory. The command must be a safe bare executable name such as `pi-lab` or a host-absolute executable path such as `/opt/pi/bin/pi`; relative paths, shell expressions, and launcher strings are rejected. The state directory must be host-absolute or start with `~`. In a federated save, the gateway transports Unix and Windows absolute paths without reinterpreting them, and the target machine validates and returns the persisted profile.
+Environment variables take precedence over the config file. `PI_WEB_AGENT_COMMAND` overrides the executable, and `PI_WEB_AGENT_DIR` overrides the profile directory. In OMP ACP mode, OMP Web refuses to start sessiond when `PI_WEB_AGENT_SESSION_DIR` is set because current OMP ACP session discovery ignores the custom directory. This fail-closed behavior prevents sessions from the default store from appearing inside an apparently isolated deployment. The `PI_WEB_*` names are preserved API compatibility, not evidence that the embedded Pi runtime is active; explicitly selecting a canonical Pi companion command is the exception.
 
-Environment variables take precedence over the config file. `PI_WEB_AGENT_COMMAND` selects the companion CLI, `PI_WEB_AGENT_DIR` sets the profile state directory, and `PI_WEB_AGENT_SESSION_DIR` overrides session storage separately from `agent.dir`. The legacy `PI_CODING_AGENT_DIR` and `PI_CODING_AGENT_SESSION_DIR` names apply only to a canonical Pi companion command; PI WEB never derives ambient environment-variable names from an arbitrary command. Use the explicit `PI_WEB_AGENT_*` names for alternate commands. `PI_WEB_AGENT_DIR` is an unconditional override, while a legacy `PI_CODING_AGENT_DIR` override stops applying when Settings selects an alternate command so the command and directory can transition together.
+In OMP ACP mode, sessiond resolves these values once when it starts. It then creates one long-lived child process and ACP client connection over stdin/stdout, uses ACP v1 for session operations, and owns child cleanup. The web/API and client talk to sessiond; they do not import the OMP TypeScript SDK or own the `omp acp` process.
 
-The session daemon resolves the persisted desired values plus its environment once at startup. That secret-free active profile stays fixed for the daemon lifetime. **Settings → Session daemon** saves command and directory together as desired configuration and shows whether the profile is active, needs a restart, or cannot be compared. Until the daemon restarts, sessions, Pi package operations, package-backed plugin discovery, status/install detection, and update planning continue to use the daemon-owned active profile; a web/API restart recovers that same active profile instead of applying the newly saved values.
+In OMP ACP mode, ACP permission requests that require interactive confirmation are denied because OMP Web does not yet have an approval UI. OMP Web never silently approves such a request. Operations already permitted by deliberate OMP policy or tool settings can run without a prompt; keep those pre-approvals narrow. Pi compatibility mode retains the inherited Pi permission and capability behavior instead. An interactive browser approval flow for ACP remains future work.
 
-If the session daemon cannot report a valid active profile, profile-dependent package and plugin operations report unavailable instead of falling back to independently resolved config. A package-managed update command is shown only when PI WEB can preserve the active profile with a recognized, safe Pi companion CLI; otherwise the command is omitted. Remote profile editing likewise requires advertised support, and the gateway rejects a remote save if the target does not return the requested profile. Restart the session daemon on the selected machine to establish the next active profile.
+Restart sessiond manually after changing the command, profile directory, active runtime authentication/profile state, or daemon-loaded code. Remove any `PI_WEB_AGENT_SESSION_DIR` value rejected by OMP ACP mode before restarting. For a source-run daemon, stop the current `npm run start:sessiond` process with Ctrl-C, wait for it to exit, and run that command again. If the checkout is already managed by the inherited systemd user service, run `systemctl --user restart pi-web-sessiond.service`. Restarting only the web/API process or reloading the browser does not apply these changes.
 
-### Session daemon tools
+Upstream [PI WEB PR #57](https://github.com/jmfederico/pi-web/pull/57) added Pi-compatible companion-command and profile configuration while keeping sessions on PI WEB's embedded Pi SDK. OMP Web adds the actual OMP runtime boundary through `omp acp` over stdio and deliberately preserves the canonical Pi companion command as an explicit compatibility fallback.
 
-`spawnSessions` controls whether agents receive the `spawn_session` tool. It defaults to `true`; set it to `false` if you do not want an agent to start independent PI WEB sessions.
+### Pi compatibility session daemon tools
+
+The inherited `spawnSessions` and `subsessions` settings apply only when a canonical Pi companion command selects the embedded Pi compatibility runtime. They do not inject tools into OMP ACP sessions; OMP tool availability comes from the active OMP profile and runtime.
+
+In Pi compatibility mode, `spawnSessions` controls whether agents receive the `spawn_session` tool. It defaults to `true`; set it to `false` if you do not want an agent to start independent OMP Web sessions.
 
 `subsessions` is beta and controls whether agents receive the tracked-subsession tools: `spawn_subsession`, `list_subsessions`, `check_subsession`, `read_subsession`, and `yield_to_subsessions`. It defaults to `false` and also requires `spawnSessions` to be enabled.
 
 Tracked subsessions are join-oriented. Calling `spawn_subsession` returns immediately, so the parent can continue independent work while the child runs. Work whose result the parent does not need to join belongs in the fire-and-forget `spawn_session` tool instead.
 
-At a join point, after finishing its independent work, the parent calls `yield_to_subsessions` alone as the final action in its tool batch. Pi ends a tool batch early only when every result in that batch is terminating. If any tracked child is still working, the action ends the current agent run so the parent becomes idle. If none are working, it does not end the run and clearly reports that there is nothing to wait for.
+At a join point, after finishing its independent work, the parent calls `yield_to_subsessions` alone as the final action in its tool batch. OMP ends a tool batch early only when every result in that batch is terminating. If any tracked child is still working, the action ends the current agent run so the parent becomes idle. If none are working, it does not end the run and clearly reports that there is nothing to wait for.
 
 A completion notice wakes an idle parent or queues behind in-flight work. Each notice lists any other tracked children still working, so the parent can continue work or call `yield_to_subsessions` again at the next join point. Further notices arrive automatically; do not poll.
 
-`list_subsessions`, `check_subsession`, and `read_subsession` never yield or change control flow. They are for deliberate inspection or recovery, not completion polling. While a child works, agent-facing `check_subsession` and `read_subsession` withhold partial output and direct the parent to continue independent work or yield at the join point. Output becomes available when the child stops. In notices and inspection results, PI WEB guidance precedes a labeled marker and the child output or transcript always comes last.
+`list_subsessions`, `check_subsession`, and `read_subsession` never yield or change control flow. They are for deliberate inspection or recovery, not completion polling. While a child works, agent-facing `check_subsession` and `read_subsession` withhold partial output and direct the parent to continue independent work or yield at the join point. Output becomes available when the child stops. In notices and inspection results, OMP Web guidance precedes a labeled marker and the child output or transcript always comes last.
 
 In **Settings → Session daemon**, these keys are saved on the selected machine. Restart the session daemon on that machine after changing them.
 
 ### Plugin config
 
-The `plugins` key is only for PI WEB browser plugin enablement/settings on the machine whose config you are editing. It does not install, remove, or update Pi packages; use **Settings → Pi packages** or Pi's package manager for package operations. In a federated setup, **Settings → PI WEB plugins** and **Settings → Pi packages** both target the currently selected machine, and each panel labels where changes will be saved or run.
+The `plugins` key is only for OMP Web browser plugin enablement/settings on the machine whose config you are editing. Downstream OMP package-management behavior is not yet validated. Inherited plugin enablement remains separate from runtime package installation.
 
 Plugins are enabled by default. Set `plugins.<id>.enabled` to `false` to remove a plugin from that machine's `/pi-web-plugins/manifest.json` before the browser imports it. Settings lists discovered plugins from the selected machine, including disabled entries exposed by that machine.
 
@@ -256,4 +257,4 @@ Prefer Settings → Keyboard for editing shortcuts interactively.
 
 ## Optional completion tools
 
-File and path `@` completions work without extra tools. If `fzf` is available on the PI WEB server's `PATH`, PI WEB uses it to improve completion filtering/ranking; otherwise it falls back to built-in ranking.
+File and path `@` completions work without extra tools. If `fzf` is available on the OMP Web server's `PATH`, OMP Web uses it to improve completion filtering/ranking; otherwise it falls back to built-in ranking.

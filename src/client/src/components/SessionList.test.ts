@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PI_WEB_CAPABILITIES } from "../../../shared/capabilities";
 import type { SessionInfo, SessionStatus } from "../api";
 import { markCachedNewSessionInfo } from "../cachedNewSessions";
-import { isArchivableSessionInfo, isTransientNewSessionInfo } from "../sessionPersistence";
+import { isArchivableSessionInfo, isTransientNewSessionInfo, isWritablePersistedSessionInfo, sessionPersistenceOptionsForRuntime } from "../sessionPersistence";
 import { sessionRowActivityKind, sessionRowsForCurrentTree } from "./SessionList";
 
 describe("sessionRowActivityKind", () => {
@@ -38,6 +39,26 @@ describe("session action eligibility", () => {
   it("preserves legacy archiving when persistence support is not advertised", () => {
     expect(isArchivableSessionInfo(session("legacy"))).toBe(true);
     expect(isTransientNewSessionInfo(session("legacy"))).toBe(false);
+  });
+
+  it("gates archive actions on explicit support from a successful runtime probe", () => {
+    const persisted = session("persisted", { persisted: true });
+    const ompRuntime = {
+      ok: true as const,
+      capabilities: [PI_WEB_CAPABILITIES.sessionsPersistedState],
+    };
+    const piRuntime = {
+      ok: true as const,
+      capabilities: [
+        PI_WEB_CAPABILITIES.sessionsPersistedState,
+        PI_WEB_CAPABILITIES.sessionsArchive,
+      ],
+    };
+
+    expect(isArchivableSessionInfo(persisted, undefined, sessionPersistenceOptionsForRuntime(ompRuntime))).toBe(false);
+    expect(isWritablePersistedSessionInfo(persisted, undefined, sessionPersistenceOptionsForRuntime(ompRuntime))).toBe(true);
+    expect(isArchivableSessionInfo(persisted, undefined, sessionPersistenceOptionsForRuntime(piRuntime))).toBe(true);
+    expect(isArchivableSessionInfo(persisted, undefined, sessionPersistenceOptionsForRuntime(undefined))).toBe(true);
   });
 
   it("allows deleting transient non-archived sessions from server or browser-cached signals", () => {

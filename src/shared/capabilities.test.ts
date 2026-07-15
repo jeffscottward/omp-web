@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectivePiWebCapabilities, PI_WEB_CAPABILITIES, SESSIOND_RUNTIME_CAPABILITIES, WEB_RUNTIME_CAPABILITIES, parseKnownPiWebCapabilities } from "./capabilities";
+import { effectivePiWebCapabilities, OMP_ACP_SESSIOND_RUNTIME_CAPABILITIES, PI_WEB_CAPABILITIES, SESSIOND_RUNTIME_CAPABILITIES, WEB_RUNTIME_CAPABILITIES, parseKnownPiWebCapabilities } from "./capabilities";
 
 describe("PI WEB capabilities", () => {
   it("advertises web-only capabilities without requiring session daemon support", () => {
@@ -28,6 +28,15 @@ describe("PI WEB capabilities", () => {
       web: { available: true, capabilities: [PI_WEB_CAPABILITIES.sessionsPersistedState] },
       sessiond: { available: true, capabilities: [PI_WEB_CAPABILITIES.sessionsPersistedState] },
     })).toContain(PI_WEB_CAPABILITIES.sessionsPersistedState);
+  });
+
+  it("advertises only truthful capabilities for the OMP ACP backend", () => {
+    expect(OMP_ACP_SESSIOND_RUNTIME_CAPABILITIES).toEqual([
+      PI_WEB_CAPABILITIES.sessionsPersistedState,
+    ]);
+    expect(OMP_ACP_SESSIOND_RUNTIME_CAPABILITIES).not.toContain(PI_WEB_CAPABILITIES.sessionsClearQueue);
+    expect(OMP_ACP_SESSIOND_RUNTIME_CAPABILITIES).not.toContain(PI_WEB_CAPABILITIES.sessionsCleanup);
+    expect(OMP_ACP_SESSIOND_RUNTIME_CAPABILITIES).not.toContain(PI_WEB_CAPABILITIES.promptAttachments);
   });
 
   it("requires web and session daemon support for server-side queue clearing", () => {

@@ -151,6 +151,17 @@ async function withProfileDependency<T>(reply: FastifyReply, operation: () => Pr
   }
 }
 
+export function resolveDefaultClientDist(
+  adjacentClientDist: string,
+  cwd: string,
+  pathExists: (path: string) => boolean = existsSync,
+): string {
+  const hasBuiltClient =
+    pathExists(join(adjacentClientDist, "index.html")) &&
+    pathExists(join(adjacentClientDist, "assets"));
+  return hasBuiltClient ? adjacentClientDist : join(cwd, "dist", "client");
+}
+
 export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? true, ...(deps.bodyLimit === undefined ? {} : { bodyLimit: deps.bodyLimit }) });
   // Vite proxies development API requests here, while production and machine-scoped
@@ -238,7 +249,7 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
   registerMachineProxyRoutes(app, machines);
 
   const packagedClientDist = join(dirname(fileURLToPath(import.meta.url)), "..", "client");
-  const clientDist = deps.clientDist ?? (existsSync(packagedClientDist) ? packagedClientDist : join(process.cwd(), "dist", "client"));
+  const clientDist = deps.clientDist ?? resolveDefaultClientDist(packagedClientDist, process.cwd());
   if (clientDist !== false && existsSync(clientDist)) {
     await app.register(fastifyStatic, { root: clientDist });
     app.setNotFoundHandler((_request, reply) => reply.sendFile("index.html"));

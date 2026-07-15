@@ -3,29 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PI WEB FAQ — Pi web UI troubleshooting</title>
+    <title>OMP Web FAQ and recovery</title>
     <meta
       name="description"
-      content="Troubleshoot PI WEB, the web UI for Pi Coding Agent, including install, PATH, services, remote access, and runtime issues."
+      content="Recover the OMP ACP connection, restart sessiond safely, and diagnose local OMP Web source runs."
     />
-    <link rel="canonical" href="https://pi-web.dev/faq" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="PI WEB" />
-    <meta property="og:title" content="PI WEB FAQ — Pi web UI troubleshooting" />
+    <meta property="og:site_name" content="OMP Web" />
+    <meta property="og:title" content="OMP Web FAQ and recovery" />
     <meta
       property="og:description"
-      content="Fix common PI WEB install, service, PATH, remote access, and session issues."
+      content="Copyable local recovery steps for the OMP Web downstream fork."
     />
-    <meta property="og:url" content="https://pi-web.dev/faq" />
-    <meta property="og:image" content="https://pi-web.dev/assets/pi-web-banner.png" />
-    <meta property="og:image:alt" content="PI WEB browser UI for persistent Pi Coding Agent sessions" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="PI WEB FAQ — Pi web UI troubleshooting" />
-    <meta
-      name="twitter:description"
-      content="Fix common PI WEB install, service, PATH, remote access, and session issues."
-    />
-    <meta name="twitter:image" content="https://pi-web.dev/assets/pi-web-banner.png" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <script>
       (() => {
@@ -44,18 +33,16 @@
   <body>
     <header class="site-header">
       <nav class="container nav" aria-label="Main navigation">
-        <a class="brand" href="./" aria-label="PI WEB home">PI WEB</a>
+        <a class="brand" href="./" aria-label="OMP Web home">OMP Web</a>
         <div class="nav-links">
           <div class="nav-pages">
-            <a href="remote-first">Remote-first</a>
-            <a href="machines">Fleet</a>
+            <a href="./">Overview</a>
             <a href="install">Install</a>
             <a href="config">Config</a>
-            <a href="plugins">Plugins</a>
             <a href="faq" aria-current="page">FAQ</a>
           </div>
           <div class="nav-actions">
-            <a class="github-link" href="https://github.com/jmfederico/pi-web" aria-label="PI WEB on GitHub">
+            <a class="github-link" href="https://github.com/jeffscottward/omp-web" aria-label="OMP Web on GitHub">
               <svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path
                   fill="currentColor"
@@ -76,11 +63,11 @@
     <main>
       <section class="page-hero">
         <div class="container">
-          <p class="eyebrow"><span class="pulse"></span> FAQ & troubleshooting</p>
-          <h1>Fix the things that usually go wrong first.</h1>
+          <p class="eyebrow"><span class="pulse"></span> FAQ and failure recovery</p>
+          <h1>Restore the OMP boundary first.</h1>
           <p>
-            Most PI WEB install issues are environment issues: native service manager availability, PATH setup, Node
-            version managers, or remote access expectations.
+            Source-run failures are easiest to diagnose from the sessiond terminal, where the long-lived
+            <code>omp acp</code> child and ACP connection are owned.
           </p>
         </div>
       </section>
@@ -89,213 +76,190 @@
         <div class="container doc-layout">
           <aside class="toc" aria-label="FAQ contents">
             <strong>Questions</strong>
-            <a href="#is-this-linux-only">What platforms are supported?</a>
-            <a href="#is-pi-web-a-web-ui">Is PI WEB a Pi web UI?</a>
-            <a href="#tools-are-not-found">Tools are failing / node not found</a>
-            <a href="#doctor-fails">What does doctor check?</a>
-            <a href="#nvm-fnm-asdf">nvm, fnm, or asdf issues</a>
-            <a href="#systemd-not-found">User service manager is unavailable</a>
-            <a href="#cannot-open">I cannot open the web UI</a>
-            <a href="#public-internet">Can I expose this publicly?</a>
-            <a href="#remote-machines">How do remote machines work?</a>
-            <a href="#laptop-or-server">Laptop or server?</a>
-            <a href="#plugins">Can I use local plugins?</a>
-            <a href="#sessions-stop">Sessions stop unexpectedly</a>
+            <a href="#omp-not-found">OMP is not found</a>
+            <a href="#acp-recovery">Sessions or ACP are unavailable</a>
+            <a href="#permission-denied">Why was an ACP permission denied?</a>
+            <a href="#restart-rules">What requires a sessiond restart?</a>
+            <a href="#reloads">Do web/client reloads stop OMP?</a>
+            <a href="#laptop-or-server">Should I run this locally or remotely?</a>
+            <a href="#remote-machines">How do I connect another machine?</a>
+            <a href="#state-directories">Where is state stored?</a>
             <a href="#logs">Where are logs?</a>
+            <a href="#public-internet">Can I expose this publicly?</a>
+            <a href="#current-scope">What is supported now?</a>
           </aside>
 
           <div class="faq-list">
-            <article id="is-this-linux-only" class="faq-item">
-              <h2>What platforms are supported?</h2>
+            <article id="omp-not-found" class="faq-item">
+              <h2><code>omp</code> is not found</h2>
               <p>
-                PI WEB can run anywhere its runtime dependencies work. The automatic <code>pi-web install</code> command uses
-                a supported per-user service manager when one is available.
-              </p>
-              <ul>
-                <li><strong>User-service install:</strong> use <code>npm install -g @jmfederico/pi-web</code> and <code>pi-web install</code>.</li>
-                <li><strong>WSL:</strong> if your distro has systemd enabled, the installer may work; otherwise use the manual run path.</li>
-                <li><strong>Native Windows:</strong> outside WSL is not the recommended path today.</li>
-              </ul>
-            </article>
-
-            <article id="is-pi-web-a-web-ui" class="faq-item">
-              <h2>Is PI WEB a Pi web UI?</h2>
-              <p>
-                Yes. PI WEB is a web UI for Pi Coding Agent that runs and supervises persistent sessions from a browser.
-                Unlike simple session viewers, PI WEB is built around real server-side workspaces, long-running session
-                daemons, git worktrees, remote machines, terminals, files, and multi-device supervision.
-              </p>
-            </article>
-
-            <article id="tools-are-not-found" class="faq-item">
-              <h2>Tools are failing, node is not found, or Pi cannot find commands</h2>
-              <p>
-                The shell environment needs to be set up so login shells have the required PATH entries for PI WEB, Pi,
-                and any tools your agents need. PI WEB services run commands through a non-interactive login shell owned
-                by systemd or launchd, so an interactive terminal—or even a caller-invoked login shell—can work while the
-                native service fails.
+                Sessiond resolves the configured OMP executable when it starts. The default is the bare command
+                <code>omp</code>, so it must be on <code>PATH</code> in the same environment that launches sessiond.
               </p>
               <div class="code-card">
                 <div class="copy-row">
-                  <strong>Run diagnostics</strong>
-                  <button class="copy-button" data-copy="#doctor-command">Copy</button>
+                  <strong>Verify the executable and profile</strong>
+                  <button class="copy-button" data-copy="#verify-omp">Copy</button>
                 </div>
-                <pre id="doctor-command"><code><span class="prompt">$</span> pi-web doctor</code></pre>
+                <pre id="verify-omp"><code><span class="prompt">$</span> command -v omp
+<span class="prompt">$</span> omp --version
+<span class="prompt">$</span> omp setup</code></pre>
               </div>
-              <ul>
-                <li><strong>bash:</strong> put PATH setup in <code>~/.bash_profile</code> or <code>~/.profile</code>. If <code>~/.bash_profile</code> exists, source <code>~/.profile</code> from it if needed.</li>
-                <li><strong>zsh:</strong> put PATH setup in <code>~/.zprofile</code>, not only <code>~/.zshrc</code>.</li>
-                <li><strong>fish:</strong> prefer universal PATH setup, for example <code>fish_add_path -U ...</code>.</li>
-              </ul>
               <p>
-                Avoid relying only on prompt hooks, shell integrations that rewrite PATH while rendering a prompt, or
-                interactive-only shell files for tools needed by services. Version-manager shims are usually the most
-                reliable option for service environments.
+                If the first command fails, fix <code>PATH</code> before restarting sessiond. Alternatively, configure
+                an absolute executable path through <code>agent.command</code> or
+                <code>PI_WEB_AGENT_COMMAND</code>. OMP Web retains these upstream configuration names for compatibility.
               </p>
             </article>
 
-            <article id="doctor-fails" class="faq-item">
-              <h2>What does <code>pi-web doctor</code> check?</h2>
-              <p>
-                It keeps two kinds of checks separate. General login-shell readiness covers Node 22+, npm, Pi, and optional
-                ripgrep. Native-service diagnostics validate only the exact prerequisites of the selected service plan in
-                the real systemd user-manager or launchd <code>gui/&lt;uid&gt;</code> context. Development installs follow their
-                installed checkout plan; production checks are clearly labelled prospective when the installed executable
-                strategy cannot be reconstructed safely.
-              </p>
-              <p>
-                Missing plan requirements fail doctor and include login-file guidance. Manager, timeout, malformed-output,
-                and cleanup failures are reported as probe infrastructure problems rather than being mislabeled as PATH
-                drift. On unsupported/manual-only platforms, native-service drift checks are skipped. Doctor also prints
-                installed and running PI WEB versions and reports systemd lingering when relevant.
-              </p>
-            </article>
-
-            <article id="nvm-fnm-asdf" class="faq-item">
-              <h2>I installed Node with nvm, fnm, asdf, or another version manager</h2>
-              <p>
-                Version managers often initialize in interactive shells only. Some tools, including <code>fnm</code> and
-                <code>mise</code> when used through shell activation instead of shims, depend on shell hooks or prompt-time
-                PATH updates that are unreliable in non-interactive login shells.
-              </p>
-              <ul>
-                <li>Prefer version-manager shims when available; for <code>mise</code>, use shims or enable its shim setup rather than relying only on shell activation.</li>
-                <li>Move any required version-manager initialization to your login shell file.</li>
-                <li>Make sure <code>node --version</code> is at least <code>v22</code> from <code>bash -lc</code>, <code>zsh -lc</code>, or your detected shell.</li>
-                <li>Run <code>pi-web doctor</code> again after changing shell files.</li>
-              </ul>
-            </article>
-
-            <article id="systemd-not-found" class="faq-item">
-              <h2>User service manager is unavailable</h2>
-              <p>
-                The automatic installer needs a supported per-user service manager. On WSL without systemd, containers
-                without a user service manager, or minimal environments, run the two processes manually:
-              </p>
+            <article id="acp-recovery" class="faq-item">
+              <h2>Sessions are missing, or the ACP connection failed</h2>
+              <ol>
+                <li>Read sessiond output first: use its source terminal or the existing user-service logs.</li>
+                <li>For a source-run daemon, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in its terminal and wait for it to exit.</li>
+                <li>Verify <code>command -v omp</code> and <code>omp --version</code> in the environment used by sessiond.</li>
+                <li>Run <code>omp setup</code> only if OMP reports missing or invalid profile/authentication state.</li>
+                <li>Start the source process again, or restart the already-installed sessiond user service, then refresh the browser.</li>
+              </ol>
               <div class="code-card">
                 <div class="copy-row">
-                  <strong>Manual run</strong>
-                  <button class="copy-button" data-copy="#manual-faq">Copy</button>
+                  <strong>Restart after prerequisite checks pass</strong>
+                  <button class="copy-button" data-copy="#recover-acp">Copy</button>
                 </div>
-                <pre id="manual-faq"><code><span class="prompt">$</span> pi-web-sessiond
-<span class="comment"># in another terminal</span>
-<span class="prompt">$</span> PI_WEB_PORT=8504 pi-web-server</code></pre>
+                <pre id="recover-acp"><code><span class="prompt">$</span> command -v omp
+<span class="prompt">$</span> omp --version
+<span class="prompt">$</span> npm run start:sessiond</code></pre>
               </div>
+              <p>If the checkout is already managed by the inherited systemd user service, use this restart instead:</p>
+              <div class="code-card">
+                <div class="copy-row">
+                  <strong>Existing systemd user service</strong>
+                  <button class="copy-button" data-copy="#recover-acp-service">Copy</button>
+                </div>
+                <pre id="recover-acp-service"><code><span class="prompt">$</span> systemctl --user restart pi-web-sessiond.service</code></pre>
+              </div>
+              <p>
+                Do not use a bare <code>omp acp</code> invocation as an interactive health check: it is a stdio protocol
+                server and waits for an ACP client. Do not delete <code>~/.omp/agent</code> as a first recovery step;
+                that directory contains OMP-owned authentication, settings, and session state.
+              </p>
             </article>
 
-            <article id="cannot-open" class="faq-item">
-              <h2>I cannot open the web UI</h2>
+            <article id="permission-denied" class="faq-item">
+              <h2>Why was an ACP permission request denied?</h2>
+              <p>
+                OMP Web currently has no interactive approval UI, so an ACP request that requires confirmation is denied
+                rather than silently approved. Restarting sessiond does not bypass that boundary.
+              </p>
+              <p>
+                Operations already allowed by deliberate OMP policy or tool settings can run without a prompt. Keep
+                those pre-approvals narrow. A browser-based approval flow remains future work.
+              </p>
+            </article>
+
+            <article id="restart-rules" class="faq-item">
+              <h2>What requires a sessiond restart?</h2>
+              <p>Restart sessiond manually after changing any of the following:</p>
               <ul>
-                <li>Check <code>pi-web status</code>.</li>
-                <li>Check logs with <code>pi-web logs</code>.</li>
-                <li>Make sure port <code>8504</code> is not already in use.</li>
-                <li>On a remote server, use an SSH tunnel: <code>ssh -L 8504:127.0.0.1:8504 user@server</code>.</li>
+                <li>session-daemon or ACP bridge code;</li>
+                <li><code>agent.command</code>, <code>PI_WEB_AGENT_COMMAND</code>, or the executable on disk;</li>
+                <li><code>agent.dir</code>, <code>PI_WEB_AGENT_DIR</code>, or OMP profile/authentication state;</li>
+                <li>removing a rejected <code>PI_WEB_AGENT_SESSION_DIR</code> value; current OMP ACP discovery ignores custom directories;</li>
+                <li>sessiond socket/port settings or other environment read at daemon startup.</li>
               </ul>
+              <p>
+                For a source-run daemon, stop the old process with <kbd>Ctrl</kbd>+<kbd>C</kbd> before running
+                <code>npm run start:sessiond</code> again. For an existing systemd user-service checkout, run
+                <code>systemctl --user restart pi-web-sessiond.service</code>. Both paths replace the daemon and its ACP
+                child; restarting only web/API does not.
+              </p>
             </article>
 
-            <article id="public-internet" class="faq-item">
-              <h2>Can I expose PI WEB to the public internet?</h2>
+            <article id="reloads" class="faq-item">
+              <h2>Do web/API or client reloads stop OMP?</h2>
               <p>
-                Do not expose it directly to the public internet. PI WEB assumes trusted users and trusted server paths.
-                For remote access, bind only to an interface that is already private and controlled: for example the
-                server's VPN IP, a private LAN IP, or localhost behind an SSH tunnel.
+                They should not. Sessiond is the runtime owner; the web/API process proxies HTTP and WebSocket traffic,
+                and the client is a browser control surface. Restarting a watcher, rebuilding the client, or refreshing
+                the browser does not reload sessiond-held code or configuration.
               </p>
               <p>
-                When you connect over a VPN, <code>127.0.0.1</code> usually means your own device, not the server, so the
-                server must listen on its VPN/private-network address or sit behind a tunnel/proxy.
+                If only the UI is stale, restart its web/client process or refresh the browser. If ACP or session state
+                is stale, restart sessiond instead.
+              </p>
+            </article>
+
+            <article id="laptop-or-server" class="faq-item">
+              <h2>Should I run OMP Web on my laptop or a server?</h2>
+              <p>
+                You can run it locally, but OMP Web is most useful on a machine that stays on. A remote dev box, home
+                server, cloud VM, or workstation gives OMP a stable place to keep working while your laptop becomes
+                just a browser client.
               </p>
               <p>
-                Avoid <code>0.0.0.0</code> unless a firewall, VPN, or reverse proxy strictly limits who can reach the port.
+                Local development can become a blocker when one device owns the tools, secrets, shells, editor, and
+                agent runtime. A persistent development host keeps sessions available while you connect from another
+                trusted screen.
               </p>
             </article>
 
             <article id="remote-machines" class="faq-item">
-              <h2>How do I connect another PI WEB machine?</h2>
+              <h2>How do I connect another OMP Web machine?</h2>
               <p>
-                Install and run PI WEB on the target machine, make its PI WEB URL reachable from the gateway through a
+                Install and run OMP Web on the target machine, make its URL reachable from the gateway through a
                 trusted path, then open the gateway and choose <strong>Actions → Add Machine</strong>. The browser keeps
                 talking to the gateway while projects, sessions, files, and terminals run on the selected remote runtime.
               </p>
               <ul>
-                <li>Use NetBird, Tailscale, WireGuard, private LAN, SSH tunnel, or an authenticated reverse proxy.</li>
-                <li>Remote Pi auth, OAuth state, sessions, terminals, repositories, and plugins stay on the target machine.</li>
-                <li>API-key provider configuration can be proxied, but OAuth login should be completed by opening the remote PI WEB directly.</li>
-                <li>Remote plugins are trusted browser code and only appear while that machine is selected.</li>
-                <li>If the remote reports offline, check that the gateway server can reach the remote URL and try <strong>Actions → Refresh Selected Machine</strong>.</li>
+                <li>Use NetBird, Tailscale, WireGuard, a private LAN, an SSH tunnel, or an authenticated reverse proxy.</li>
+                <li>Remote auth, OAuth state, sessions, terminals, repositories, and plugins stay on the target machine.</li>
+                <li>API-key provider configuration can be proxied, but complete OAuth login by opening the remote OMP Web directly.</li>
+                <li>Remote plugins are trusted browser code and appear only while that machine is selected.</li>
+                <li>If the remote reports offline, verify that the gateway can reach its URL and choose <strong>Actions → Refresh Selected Machine</strong>.</li>
               </ul>
               <p><a href="machines">Read the fleet guide →</a></p>
             </article>
 
-            <article id="laptop-or-server" class="faq-item">
-              <h2>Should I run PI WEB on my laptop or a server?</h2>
+            <article id="state-directories" class="faq-item">
+              <h2>Where is state stored?</h2>
+              <ul>
+                <li><code>~/.omp/agent</code>: default OMP profile, authentication, settings, and sessions.</li>
+                <li><code>PI_WEB_AGENT_SESSION_DIR</code>: unsupported in OMP ACP mode; sessiond refuses to start rather than present default-store sessions inside a false isolation boundary.</li>
+                <li><code>~/.pi-web</code>: inherited OMP Web application state such as project registries and the default sessiond socket.</li>
+                <li><code>~/.config/pi-web/config.json</code>: inherited global application configuration unless overridden.</li>
+              </ul>
               <p>
-                You can run it locally, but PI WEB is most useful on a machine that stays on. A remote dev box, home
-                server, cloud VM, or workstation gives agents a stable place to keep working while your laptop becomes
-                just a client.
+                The <code>PI_WEB_*</code> names and <code>.pi-web</code> paths are retained compatibility surfaces; they
+                do not by themselves mean sessions use the embedded Pi runtime. Explicitly configuring a canonical Pi
+                companion command selects that inherited compatibility runtime, including its Pi session-directory,
+                capability, and permission semantics. See the <a href="config#agent-runtime">runtime configuration</a>.
               </p>
-              <p>
-                Local development can become a blocker when one device owns the tools, secrets, shells, editor, and
-                agent runtime. Remote AI-driven development unlocks persistent work: agents keep running, sessions remain
-                available, and you connect from whatever screen you have.
-              </p>
-            </article>
-
-            <article id="plugins" class="faq-item">
-              <h2>Can I use local plugins with production PI WEB?</h2>
-              <p>
-                Yes. Put trusted browser-side plugins in <code>~/.pi-web/plugins/&lt;plugin-id&gt;/</code>, or symlink a
-                development folder there. Reload the browser tab after edits. If <code>PI_WEB_DATA_DIR</code> is set, use
-                <code>$PI_WEB_DATA_DIR/plugins</code> instead.
-              </p>
-              <p><a href="plugins">Read the plugin guide →</a></p>
-            </article>
-
-            <article id="sessions-stop" class="faq-item">
-              <h2>Sessions stop unexpectedly</h2>
-              <p>
-                Active agent runtimes are owned by the session daemon. Browser disconnects and web/API restarts should
-                not stop them. If they stop anyway, check whether the session daemon service restarted or crashed.
-              </p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Session daemon logs</strong>
-                  <button class="copy-button" data-copy="#session-logs">Copy</button>
-                </div>
-                <pre id="session-logs"><code><span class="prompt">$</span> pi-web status
-<span class="prompt">$</span> pi-web logs</code></pre>
-              </div>
             </article>
 
             <article id="logs" class="faq-item">
               <h2>Where are logs?</h2>
-              <p>Use the service log command:</p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Logs</strong>
-                  <button class="copy-button" data-copy="#logs-command">Copy</button>
-                </div>
-                <pre id="logs-command"><code><span class="prompt">$</span> pi-web logs</code></pre>
-              </div>
+              <p>
+                In the current source workflow, stdout and stderr in the terminals running
+                <code>npm run start:sessiond</code> and <code>npm start</code> are the logs. Capture both when reporting a
+                cross-process problem, but begin with sessiond output for OMP or ACP failures.
+              </p>
+            </article>
+
+            <article id="public-internet" class="faq-item">
+              <h2>Can I expose OMP Web to the public internet?</h2>
+              <p>
+                No direct public exposure is documented or validated for this downstream fork. The built web/API
+                process defaults to <code>127.0.0.1:8504</code>; keep it local. OMP Web assumes trusted users,
+                repositories, and paths and is not a sandbox, authentication boundary, or multi-tenant service.
+              </p>
+            </article>
+
+            <article id="current-scope" class="faq-item">
+              <h2>What is supported now?</h2>
+              <p>
+                The downstream documentation covers local operation from a source checkout. It does not claim an
+                OMP-specific npm publication, managed-service installation, production readiness, or validated
+                remote/federated deployment. See <a href="install#status">current scope and upstream relationship</a>.
+              </p>
             </article>
           </div>
         </div>
@@ -304,15 +268,13 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>PI WEB FAQ</span>
+        <span>OMP Web FAQ · downstream fork of PI WEB.</span>
         <div class="footer-links">
           <a href="./">Home</a>
-          <a href="remote-first">Remote-first</a>
-          <a href="machines">Fleet</a>
           <a href="install">Install</a>
           <a href="config">Config</a>
-          <a href="plugins">Plugins</a>
-          <a href="https://github.com/jmfederico/pi-web/issues">Issues</a>
+          <a href="https://github.com/jeffscottward/omp-web/issues">Issues</a>
+          <a href="https://github.com/jmfederico/pi-web">Upstream PI WEB</a>
         </div>
       </div>
     </footer>

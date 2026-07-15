@@ -15,7 +15,6 @@ import type {
   ClientSessionModel,
   ClientSessionRef,
   ClientSessionStatus,
-  ClientThinkingLevel,
 } from "../types.js";
 import type { NormalizedSessionCleanupRequest } from "./sessionCleanup.js";
 
@@ -38,7 +37,7 @@ export interface SessionRouteService {
   availableModels(ref: SessionRouteLookup): Promise<ClientSessionModel[]>;
   setModel(ref: SessionRouteLookup, provider: string, modelId: string): Promise<ClientSessionStatus>;
   cycleModel(ref: SessionRouteLookup, direction: "forward" | "backward"): Promise<ClientSessionStatus>;
-  availableThinkingLevels(ref: SessionRouteLookup): Promise<ClientThinkingLevel[]>;
+  availableThinkingLevels(ref: SessionRouteLookup): Promise<string[]>;
   setThinkingLevel(ref: SessionRouteLookup, level: string): Promise<ClientSessionStatus>;
   cycleThinkingLevel(ref: SessionRouteLookup): Promise<ClientSessionStatus>;
   commands(ref: SessionRouteLookup): Promise<ClientCommand[]>;
@@ -59,4 +58,15 @@ export interface SessionRouteService {
   deleteArchived(ref: SessionRouteLookup): Promise<void>;
   reload(ref: SessionRouteLookup): Promise<void>;
   detachParent(ref: SessionRouteLookup): Promise<void>;
+}
+
+export interface SessionDaemonHealth {
+  ok: boolean;
+  error?: string;
+}
+
+export interface SessionDaemonService extends SessionRouteService {
+  activeCount(): number;
+  health?(): SessionDaemonHealth;
+  dispose(): Promise<void>;
 }

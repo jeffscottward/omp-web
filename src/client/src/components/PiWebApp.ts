@@ -1010,6 +1010,12 @@ export class PiWebApp extends LitElement {
     this.panelResize.resetPanels();
   }
 
+  private canArchiveSessions(): boolean {
+    const runtime = this.selectedMachineRuntime();
+    // Preserve legacy archive behavior only when runtime discovery is unavailable.
+    return runtime?.ok !== true || supportsPiWebCapability(runtime, PI_WEB_CAPABILITIES.sessionsArchive);
+  }
+
   private canDeleteArchivedSessions(): boolean {
     const runtime = this.selectedMachineRuntime();
     // COMPAT-CAP sessions.deleteArchived: older federated machines may support
@@ -1047,7 +1053,7 @@ export class PiWebApp extends LitElement {
 
   private archivedDeleteUnavailableMessage(): string {
     const machineName = this.state.selectedMachine?.name ?? "this machine";
-    return `Update and restart Pi-Web on ${machineName} to delete archived sessions.`;
+    return `Update and restart OMP Web on ${machineName} to delete archived sessions.`;
   }
 
   private sessionCleanupUnavailableMessage(): string {
@@ -1129,6 +1135,7 @@ export class PiWebApp extends LitElement {
         .selectedSession=${this.state.selectedSession}
         .startingSessionCount=${this.state.startingSessionCount}
         .canStartSession=${!!this.state.selectedWorkspace}
+        .canArchiveSessions=${this.canArchiveSessions()}
         .canDeleteArchivedSessions=${this.canDeleteArchivedSessions()}
         .canReloadSessions=${this.canReloadSessions()}
         .canCleanupSessions=${this.canCleanupSessions()}
@@ -1244,7 +1251,7 @@ export class PiWebApp extends LitElement {
     if (this.state.isLoadingProjects) {
       return {
         title: "Loading projects…",
-        body: "Looking for projects you have added to PI WEB.",
+        body: "Looking for projects you have added to OMP Web.",
       };
     }
     if (project === undefined) {
@@ -1698,7 +1705,7 @@ export class PiWebApp extends LitElement {
 
   private async removeMachine(machine: Machine | undefined = this.state.selectedMachine): Promise<void> {
     if (machine === undefined || machine.kind === "local") return;
-    if (!window.confirm(`Remove ${machine.name}?\n\nThis only removes it from this PI WEB gateway.`)) return;
+    if (!window.confirm(`Remove ${machine.name}?\n\nThis only removes it from this OMP Web gateway.`)) return;
     const wasSelected = this.state.selectedMachine?.id === machine.id;
     if (wasSelected) this.rememberCurrentMachineNavigation();
     const fallback = await this.machines.deleteMachine(machine, { selectFallback: !wasSelected });
@@ -1724,27 +1731,32 @@ export class PiWebApp extends LitElement {
 
   private async openModelDialog() {
     const models = await this.sessions.listModels();
-    const currentProvider = this.state.status?.model?.provider;
+    const currentProvider = this.state.status?.model?.provider ?? "";
     const currentId = this.state.status?.model?.id;
     this.setState({
       modelDialog: {
         title: "Select Model",
-        ...(currentProvider !== undefined && currentId !== undefined ? { selectedValue: `${currentProvider}/${currentId}` } : {}),
+        ...(currentId !== undefined ? { selectedValue: currentProvider === "" ? currentId : `${currentProvider}/${currentId}` } : {}),
         options: models.map((model) => {
           const provider = model.provider ?? "";
           const id = model.id ?? "";
           const isCurrent = provider === currentProvider && id === currentId;
-          return { value: `${provider}/${id}`, label: `${id}${isCurrent ? " ✓ current" : ""}`, description: provider };
+          return { value: provider === "" ? id : `${provider}/${id}`, label: `${id}${isCurrent ? " ✓ current" : ""}`, description: provider };
         }),
       },
     });
   }
 
   private async pickModel(value: string) {
+    const provider = this.state.modelDialog?.options.find((option) => option.value === value)?.description ?? "";
     this.setState({ modelDialog: undefined });
-    const slash = value.indexOf("/");
-    if (slash <= 0) return;
-    await this.sessions.setModel(value.slice(0, slash), value.slice(slash + 1));
+    if (provider === "") {
+      await this.sessions.setModel("", value);
+      return;
+    }
+    const prefix = `${provider}/`;
+    if (!value.startsWith(prefix)) return;
+    await this.sessions.setModel(provider, value.slice(prefix.length));
   }
 
   private openThemeDialog() {

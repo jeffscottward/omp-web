@@ -11,6 +11,11 @@ export interface SessionPersistenceOptions {
    * must preserve the old "listed sessions are persisted" behavior.
    */
   authoritative?: boolean;
+  /**
+   * False when a successful runtime probe does not advertise session archive
+   * support. Undefined preserves compatibility when discovery is unavailable.
+   */
+  archivable?: boolean;
 }
 
 export function hasAuthoritativeSessionPersistence(runtime: Pick<MachineRuntime, "ok" | "capabilities"> | undefined): boolean {
@@ -18,7 +23,10 @@ export function hasAuthoritativeSessionPersistence(runtime: Pick<MachineRuntime,
 }
 
 export function sessionPersistenceOptionsForRuntime(runtime: Pick<MachineRuntime, "ok" | "capabilities"> | undefined): SessionPersistenceOptions {
-  return { authoritative: hasAuthoritativeSessionPersistence(runtime) };
+  return {
+    authoritative: hasAuthoritativeSessionPersistence(runtime),
+    ...(runtime?.ok === true ? { archivable: supportsPiWebCapability(runtime, PI_WEB_CAPABILITIES.sessionsArchive) } : {}),
+  };
 }
 
 export function sessionPersistenceState(session: SessionInfo | undefined, status?: SessionStatus, options: SessionPersistenceOptions = {}): SessionPersistenceState {
@@ -31,8 +39,14 @@ export function sessionPersistenceState(session: SessionInfo | undefined, status
   return "unknown";
 }
 
-export function isArchivableSessionInfo(session: SessionInfo | undefined, status?: SessionStatus, options?: SessionPersistenceOptions): boolean {
-  return session !== undefined && session.archived !== true && sessionPersistenceState(session, status, options) === "persisted";
+export function isWritablePersistedSessionInfo(session: SessionInfo | undefined, status?: SessionStatus, options: SessionPersistenceOptions = {}): boolean {
+  return session !== undefined
+    && session.archived !== true
+    && sessionPersistenceState(session, status, options) === "persisted";
+}
+
+export function isArchivableSessionInfo(session: SessionInfo | undefined, status?: SessionStatus, options: SessionPersistenceOptions = {}): boolean {
+  return options.archivable !== false && isWritablePersistedSessionInfo(session, status, options);
 }
 
 export function isTransientNewSessionInfo(session: SessionInfo | undefined, status?: SessionStatus, options?: SessionPersistenceOptions): boolean {

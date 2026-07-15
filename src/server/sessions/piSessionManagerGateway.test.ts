@@ -174,7 +174,7 @@ describe("session listing canonicalization", () => {
 });
 
 function piProfileOptions(env: NodeJS.ProcessEnv = {}) {
-  return { agentDir, env, sessionDirEnvKeys: agentSessionDirEnvKeys() };
+  return { agentDir, env, sessionDirEnvKeys: agentSessionDirEnvKeys("pi") };
 }
 
 function hasSessionDir(manager: PiSessionManager): manager is PiSessionManager & { getSessionDir(): string } {

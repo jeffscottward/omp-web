@@ -1,185 +1,73 @@
-# PI WEB
+# OMP Web
 
-[![CI](https://github.com/jmfederico/pi-web/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jmfederico/pi-web/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/@jmfederico/pi-web)](https://www.npmjs.com/package/@jmfederico/pi-web)
-[![Node.js](https://img.shields.io/node/v/@jmfederico/pi-web)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**PI WEB is a web UI for [Pi Coding Agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) that keeps agent sessions running in real workspaces on your machine or server.**
+**OMP Web is a downstream fork of [PI WEB](https://github.com/jmfederico/pi-web) that connects its persistent workspace UI to [Oh My Pi](https://github.com/can1357/oh-my-pi) through the Agent Client Protocol (ACP).**
 
-Run agents where your code, tools, credentials, and build caches live. Supervise them from any browser.
+Run OMP where your repositories, tools, credentials, and build caches already live, while keeping the browser-facing web/API process separate from the long-lived session runtime.
 
-Website and docs: <https://pi-web.dev/>
+## Current scope
 
-![PI WEB](docs/assets/pi-web-banner.png)
+The downstream workflow currently documented here is a local, source-based install. An OMP-specific npm release, managed-service install, and broader deployment validation are not complete. Upstream PI WEB package-install commands are therefore not OMP Web install instructions.
 
-![PI WEB desktop screenshot](docs/assets/pi-web-desktop.png)
-
-## Why PI WEB?
-
-Agentic development works better when the work environment is persistent.
-
-PI WEB lets you:
-
-- keep Pi Coding Agent sessions alive after browser disconnects;
-- run agents inside real repositories and git worktrees;
-- supervise multiple sessions in parallel;
-- switch between laptop, phone, tablet, and desktop;
-- use a server, workstation, or remote dev box as your agent runtime;
-- manage projects, workspaces, files, terminals, sessions, and remote machines from one web UI.
-
-Your browser is the control surface. The work stays where it can keep running.
-
-## Quick start
-
-Requirements:
+## Requirements
 
 - Node.js 22 or newer
-- npm
-- Pi Coding Agent configured for your user
-- git and the development tools your agents need
+- npm and git
+- the `omp` executable on `PATH`
+- an OMP profile configured with `omp setup`
+- the development tools your agents need
 
-Install and start PI WEB as per-user services:
+## Local quick start
 
-```bash
-npm install -g @jmfederico/pi-web
-pi-web install
-pi-web doctor
-```
-
-Then open:
-
-```text
-http://127.0.0.1:8504
-```
-
-Useful commands:
+Clone and build the source:
 
 ```bash
-pi-web status
-pi-web logs
-pi-web restart
-pi-web doctor
-pi-web version
-pi-web uninstall
-```
-
-<!-- Keep README guidance concise. Put install variants, troubleshooting,
-configuration, and operational details in docs/, then link from here. -->
-
-For more install options, including one-line install, Pi package install, WSL/manual usage, and remote access, see the [installation guide](https://pi-web.dev/install).
-
-## Core model
-
-PI WEB organizes work like this:
-
-```text
-Machine     a local or remote PI WEB runtime endpoint
-Project     a folder on that machine
-Workspace   a git worktree, or the project folder for non-git projects
-Session     a Pi Coding Agent chat running inside a workspace
-```
-
-A typical flow:
-
-1. Add a project.
-2. Choose a workspace or git worktree.
-3. Start a session.
-4. Let the agent work.
-5. Come back later from any browser.
-
-## Remote-first development
-
-PI WEB is designed for remote AI-driven development.
-
-Instead of tying agent work to your laptop session, run PI WEB on a machine that stays available: a server, desktop, cloud VM, home lab machine, or remote dev box.
-
-Use a private network, SSH tunnel, trusted reverse proxy, or federated PI WEB machine setup when accessing it remotely.
-
-Read more: [Remote-first development](https://pi-web.dev/remote-first)
-
-## Machines and fleets
-
-PI WEB can register other PI WEB runtimes as remote machines. One browser-facing PI WEB instance can proxy projects, files, git state, sessions, terminals, activity, Pi package management, and selected-machine settings from trusted remote machines.
-
-When a remote machine is selected, Settings tabs label their target. Pi packages, PI WEB plugin enablement, session daemon toggles, external file access, and upload defaults target the selected machine. Gateway/server settings such as host, port, allowed hosts, registered machines/tokens, and keyboard shortcuts stay local to the gateway/browser.
-
-Read more: [Fleet and machines guide](https://pi-web.dev/machines)
-
-## Plugins
-
-PI WEB supports trusted browser-side PI WEB plugins that can add actions, workspace panels, and workspace metadata.
-
-Pi packages are managed separately through Pi's package manager or **Settings → Pi packages**. In a federated setup, the Pi packages panel targets the selected machine and labels where installs, updates, or removals will run. Use **Settings → PI WEB plugins** to enable or disable discovered browser plugins on the selected machine.
-
-After installing, updating, or removing a Pi package, type `/reload` in each idle PI WEB session on that machine to refresh Pi runtime resources such as extensions, skills, prompt templates, themes, and context/system prompt files. Reload the browser page separately for newly discovered or changed PI WEB plugins.
-
-Read more: [Plugin API](https://pi-web.dev/plugins)
-
-## Configuration
-
-Global config lives at:
-
-```text
-$PI_WEB_CONFIG
-~/.config/pi-web/config.json
-```
-
-Project-local PI WEB config lives at:
-
-```text
-<project>/.pi-web/config.json
-```
-
-Common configuration includes host/port, path access, uploads, PI WEB plugin enablement, shortcuts, and session daemon options. In Settings, machine-affecting config targets the selected machine; gateway host/port/allowed-hosts, remote machine registration, tokens, and keyboard shortcuts stay local.
-
-Read more: [Configuration reference](https://pi-web.dev/config)
-
-## Development
-
-Clone the repository and run:
-
-```bash
+git clone https://github.com/jeffscottward/omp-web.git
+cd omp-web
 npm install
-npm run dev
+omp setup
+npm run build
 ```
 
-Open the Vite URL, usually:
-
-```text
-http://localhost:8505
-```
-
-For the split development setup:
+Start the long-lived session daemon in one terminal:
 
 ```bash
-npm run dev:sessiond
-npm run dev:web
-npm run dev:client
+cd omp-web
+npm run start:sessiond
 ```
 
-Validate changes with:
+Start the local web/API process in a second terminal:
 
 ```bash
-npm run verify
+cd omp-web
+npm start
 ```
 
-## Security model
+Then open <http://127.0.0.1:8504>. Keep both terminals running.
 
-PI WEB assumes trusted users, trusted repositories, and trusted server paths.
+## Runtime model
 
-It is not a sandbox, permission system, or multi-tenant platform. Do not expose it directly to the public internet without a trusted network, firewall, VPN, SSH tunnel, or authenticated reverse proxy.
+By default, the session daemon owns one long-lived `omp acp` child process and ACP connection over stdio. OMP state defaults to `~/.omp/agent`. The web/API and client can reload independently without taking ownership of that child.
+
+Explicitly configuring a canonical Pi companion command such as `pi` selects the inherited embedded Pi compatibility runtime instead; it does not spawn `pi acp` and retains Pi session-directory, capability, and permission semantics.
+
+Restart the session daemon manually after changing its code, the OMP command/profile configuration, or anything else loaded only by sessiond. See the [installation and operations guide](docs/install.html) for the split development commands and the [FAQ](docs/faq.html) for copyable recovery steps.
+
+## Security
+
+The built web/API process binds to `127.0.0.1:8504` by default. OMP Web assumes a trusted user, trusted repositories, and trusted local paths; it is not a sandbox, authentication boundary, or multi-tenant service. Do not expose it directly to an untrusted network.
+
+In OMP ACP mode, requests that require interactive permission are denied rather than silently approved. Deliberately pre-approved OMP policy/tool settings can run; browser-based approval is future work. The explicit Pi compatibility runtime retains inherited Pi permission behavior.
 
 ## Documentation
 
-- [Website](https://pi-web.dev/)
-- [Install](https://pi-web.dev/install)
-- [Remote-first development](https://pi-web.dev/remote-first)
-- [Machines / fleet](https://pi-web.dev/machines)
-- [Configuration](https://pi-web.dev/config)
-- [Plugins](https://pi-web.dev/plugins)
-- [FAQ](https://pi-web.dev/faq)
+- [Installation, architecture, and operations](docs/install.html)
+- [OMP runtime configuration](docs/config.md#omp-acp-runtime-and-profile)
+- [Failure recovery and FAQ](docs/faq.html)
+- [Upstream PI WEB](https://github.com/jmfederico/pi-web)
+- [Oh My Pi](https://github.com/can1357/oh-my-pi)
 
-## License
+## Attribution and license
 
-MIT © 2026 Federico Jaramillo Martinez. See [LICENSE](LICENSE).
+OMP Web preserves the work of the upstream [PI WEB project](https://github.com/jmfederico/pi-web). It is distributed under the upstream MIT license: Copyright © 2026 Federico Jaramillo Martinez. See [LICENSE](LICENSE).

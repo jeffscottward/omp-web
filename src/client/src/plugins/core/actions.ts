@@ -2,7 +2,7 @@ import { isSessionActive } from "../../../../shared/activity";
 import { PI_WEB_CAPABILITIES, supportsPiWebCapability, type PiWebCapability } from "../../../../shared/capabilities";
 import type { AppState } from "../../appState";
 import { selectedMachineId } from "../../controllers/types";
-import { isArchivableSessionInfo, isTransientNewSessionInfo, sessionPersistenceOptionsForRuntime } from "../../sessionPersistence";
+import { isArchivableSessionInfo, isTransientNewSessionInfo, isWritablePersistedSessionInfo, sessionPersistenceOptionsForRuntime } from "../../sessionPersistence";
 import { isWorkspaceDeletionPending } from "../../workspaceDeletion";
 import type { PluginAction } from "../types";
 
@@ -27,21 +27,21 @@ export function createCoreActions(): PluginAction[] {
     {
       id: "machine.add",
       title: "Add Machine",
-      description: "Register another PI WEB runtime reachable from this gateway",
+      description: "Register another OMP Web runtime reachable from this gateway",
       group: "Machine",
       run: (context) => context.addMachine(),
     },
     {
       id: "machine.refresh",
       title: "Refresh Selected Machine",
-      description: "Check whether the selected PI WEB runtime is online",
+      description: "Check whether the selected OMP Web runtime is online",
       group: "Machine",
       run: (context) => context.refreshSelectedMachine(),
     },
     {
       id: "machine.open",
-      title: "Open Selected Machine PI WEB",
-      description: "Open the selected remote PI WEB directly in a new tab",
+      title: "Open Selected Machine OMP Web",
+      description: "Open the selected remote OMP Web directly in a new tab",
       group: "Machine",
       enabled: (context) => context.state.selectedMachine?.kind === "remote" && context.state.selectedMachine.baseUrl !== undefined,
       run: (context) => context.openSelectedMachine(),
@@ -70,21 +70,21 @@ export function createCoreActions(): PluginAction[] {
     {
       id: "auth.logout",
       title: "Remove Provider Authentication",
-      description: "Run /logout for stored pi credentials",
+      description: "Run /logout for stored OMP credentials",
       group: "General",
       run: (context) => context.logoutAuth(),
     },
     {
       id: "theme.select",
       title: "Select Theme",
-      description: "Choose the PI WEB color theme",
+      description: "Choose the OMP Web color theme",
       group: "Preferences",
       run: (context) => { context.openThemePicker(); },
     },
     {
       id: "settings.open",
       title: "Open Settings",
-      description: "Manage PI WEB configuration and keyboard shortcuts",
+      description: "Manage OMP Web configuration and keyboard shortcuts",
       shortcut: "mod+,",
       group: "Preferences",
       run: (context) => { context.piWebUnstable?.openSettings?.(); },
@@ -92,7 +92,7 @@ export function createCoreActions(): PluginAction[] {
     {
       id: "app.reload-page",
       title: "Full Page Reload",
-      description: "Reload the PI WEB browser page",
+      description: "Reload the OMP Web browser page",
       group: "General",
       run: (context) => { context.reloadPage(); },
     },
@@ -225,13 +225,13 @@ function hasTransientNewSession(context: { state: AppState }): boolean {
 }
 
 function hasReloadableSession(context: { state: AppState }): boolean {
-  if (!isArchivableSessionInfo(context.state.selectedSession, context.state.status, sessionPersistenceOptions(context.state))) return false;
+  if (!isWritablePersistedSessionInfo(context.state.selectedSession, context.state.status, sessionPersistenceOptions(context.state))) return false;
   if (reloadSessionDisabledReason(context) !== undefined) return false;
   return !isSessionActive(context.state.status, context.state.activity);
 }
 
 function reloadSessionDisabledReason(context: { state: AppState }): string | undefined {
-  if (!isArchivableSessionInfo(context.state.selectedSession, context.state.status, sessionPersistenceOptions(context.state))) return undefined;
+  if (!isWritablePersistedSessionInfo(context.state.selectedSession, context.state.status, sessionPersistenceOptions(context.state))) return undefined;
   if (isSessionActive(context.state.status, context.state.activity)) return undefined;
   return missingCapabilityReason(context.state, PI_WEB_CAPABILITIES.sessionsReload, "reload sessions from disk");
 }
@@ -243,5 +243,5 @@ function sessionPersistenceOptions(state: AppState) {
 function missingCapabilityReason(state: AppState, capability: PiWebCapability, action: string): string | undefined {
   const runtime = state.machineRuntimes[selectedMachineId(state)];
   if (runtime?.ok === true && supportsPiWebCapability(runtime, capability)) return undefined;
-  return `Update and restart Pi-Web on ${state.selectedMachine?.name ?? "this machine"} to ${action}.`;
+  return `Update and restart OMP Web on ${state.selectedMachine?.name ?? "this machine"} to ${action}.`;
 }

@@ -8,7 +8,7 @@ import { ChatTranscriptStore } from "../chatTranscriptStore";
 import { isShellInput } from "../inputModes";
 import { fileCompletionInsertText } from "../promptCompletions";
 import { SessionSocket, type GlobalSessionEvent, type SessionUiEvent } from "../sessionSocket";
-import { isArchivableSessionInfo, isTransientNewSessionInfo, sessionPersistenceOptionsForRuntime } from "../sessionPersistence";
+import { isArchivableSessionInfo, isTransientNewSessionInfo, isWritablePersistedSessionInfo, sessionPersistenceOptionsForRuntime } from "../sessionPersistence";
 import { isSessionActive } from "../../../shared/activity";
 import { PI_WEB_CAPABILITIES, supportsPiWebCapability } from "../../../shared/capabilities";
 import type { PromptAttachmentDelivery } from "../../../shared/apiTypes";
@@ -466,7 +466,7 @@ export class SessionController {
     // Preserve legacy federated deletes when capability discovery is unavailable;
     // only a positive runtime response without support should block the action.
     if (runtime?.ok === true && !supportsPiWebCapability(runtime, PI_WEB_CAPABILITIES.sessionsDeleteArchived)) {
-      this.setState({ error: "Deleting archived sessions requires an updated Pi-Web runtime on this machine." });
+      this.setState({ error: "Deleting archived sessions requires an updated OMP Web runtime on this machine." });
       return;
     }
     try {
@@ -617,11 +617,11 @@ export class SessionController {
   }
 
   async reloadSession(session = this.getState().selectedSession) {
-    if (session === undefined || !isArchivableSessionInfo(session, this.statusForSession(session), this.sessionPersistenceOptions())) return;
+    if (session === undefined || !isWritablePersistedSessionInfo(session, this.statusForSession(session), this.sessionPersistenceOptions())) return;
     const machineId = selectedMachineId(this.getState());
     const runtime = this.getState().machineRuntimes[machineId];
     if (runtime?.ok !== true || !supportsPiWebCapability(runtime, PI_WEB_CAPABILITIES.sessionsReload)) {
-      this.setState({ error: "Reloading sessions from disk requires an updated Pi-Web runtime on this machine." });
+      this.setState({ error: "Reloading sessions from disk requires an updated OMP Web runtime on this machine." });
       return;
     }
     try {

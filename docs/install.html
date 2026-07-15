@@ -3,29 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Install PI WEB — web UI for Pi Coding Agent</title>
+    <title>Install OMP Web from source</title>
     <meta
       name="description"
-      content="Install PI WEB, the web UI for Pi Coding Agent, on Linux, macOS, or Windows WSL with persistent user services."
+      content="Install OMP Web from source, connect it to Oh My Pi over ACP, and operate its split local processes."
     />
-    <link rel="canonical" href="https://pi-web.dev/install" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="PI WEB" />
-    <meta property="og:title" content="Install PI WEB — web UI for Pi Coding Agent" />
+    <meta property="og:site_name" content="OMP Web" />
+    <meta property="og:title" content="Install OMP Web from source" />
     <meta
       property="og:description"
-      content="Install PI WEB with npm, Pi, or manual service commands and keep Pi Coding Agent sessions running."
+      content="Source install and local operator guide for the OMP Web downstream fork."
     />
-    <meta property="og:url" content="https://pi-web.dev/install" />
-    <meta property="og:image" content="https://pi-web.dev/assets/pi-web-banner.png" />
-    <meta property="og:image:alt" content="PI WEB browser UI for persistent Pi Coding Agent sessions" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Install PI WEB — web UI for Pi Coding Agent" />
-    <meta
-      name="twitter:description"
-      content="Install PI WEB with npm, Pi, or manual service commands and keep Pi Coding Agent sessions running."
-    />
-    <meta name="twitter:image" content="https://pi-web.dev/assets/pi-web-banner.png" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <script>
       (() => {
@@ -44,18 +33,16 @@
   <body>
     <header class="site-header">
       <nav class="container nav" aria-label="Main navigation">
-        <a class="brand" href="./" aria-label="PI WEB home">PI WEB</a>
+        <a class="brand" href="./" aria-label="OMP Web home">OMP Web</a>
         <div class="nav-links">
           <div class="nav-pages">
-            <a href="remote-first">Remote-first</a>
-            <a href="machines">Fleet</a>
+            <a href="./">Overview</a>
             <a href="install" aria-current="page">Install</a>
             <a href="config">Config</a>
-            <a href="plugins">Plugins</a>
             <a href="faq">FAQ</a>
           </div>
           <div class="nav-actions">
-            <a class="github-link" href="https://github.com/jmfederico/pi-web" aria-label="PI WEB on GitHub">
+            <a class="github-link" href="https://github.com/jeffscottward/omp-web" aria-label="OMP Web on GitHub">
               <svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <path
                   fill="currentColor"
@@ -76,11 +63,11 @@
     <main>
       <section class="page-hero">
         <div class="container">
-          <p class="eyebrow"><span class="pulse"></span> Installation guide</p>
-          <h1>Get PI WEB running where your agents work.</h1>
+          <p class="eyebrow"><span class="pulse"></span> Source install and operations</p>
+          <h1>Run OMP Web locally with Oh My Pi.</h1>
           <p>
-            The recommended setup runs PI WEB as per-user services. PI WEB chooses the native user-service backend for
-            your operating system.
+            The current downstream path is a source checkout with a long-lived session daemon and a separately
+            restartable web/API process.
           </p>
         </div>
       </section>
@@ -90,124 +77,181 @@
           <aside class="toc" aria-label="Install page contents">
             <strong>On this page</strong>
             <a href="#requirements">Requirements</a>
-            <a href="#user-services">User service install</a>
-            <a href="#one-line">One-line install</a>
-            <a href="#pi-package">Install through Pi</a>
-            <a href="#manual-run">WSL / manual run</a>
+            <a href="#source-install">Source install</a>
+            <a href="#runtime-boundary">OMP ACP boundary</a>
+            <a href="#development">Split development</a>
+            <a href="#restart-sessiond">Restart sessiond</a>
+            <a href="#security">Local security boundary</a>
             <a href="#remote-access">Remote access</a>
-            <a href="#reverse-proxy-prefix">Reverse proxy prefixes</a>
-            <a href="#federated-machines">Federated machines</a>
-            <a href="#manage-services">Manage services</a>
-            <a href="#configure">Configure</a>
-            <a href="#uninstall">Uninstall</a>
+            <a href="#status">Current scope and upstream</a>
           </aside>
 
           <div class="doc-content">
             <section id="requirements">
               <h2>Requirements</h2>
               <ul>
-                <li><strong>Node.js 22 or newer</strong> and npm.</li>
-                <li><strong>Pi Coding Agent</strong> installed/configured so the <code>pi</code> command works for your user.</li>
-                <li>A shell login environment that exposes Node, npm, Pi, git, and any tools your agents need.</li>
-                <li>For the automatic installer: a supported per-user service manager.</li>
+                <li><strong>Node.js 22 or newer</strong>, npm, and git.</li>
+                <li>The <code>omp</code> executable available on <code>PATH</code> for the user that runs sessiond.</li>
+                <li>An OMP profile initialized with <code>omp setup</code>.</li>
+                <li>The compilers, shells, and other development tools your agents need.</li>
               </ul>
+              <div class="code-card">
+                <div class="copy-row">
+                  <strong>Check the OMP prerequisite</strong>
+                  <button class="copy-button" data-copy="#check-omp">Copy</button>
+                </div>
+                <pre id="check-omp"><code><span class="prompt">$</span> command -v omp
+<span class="prompt">$</span> omp --version
+<span class="prompt">$</span> omp setup</code></pre>
+              </div>
+              <p>
+                A command that works only after an interactive prompt hook may still be unavailable to a separately
+                launched daemon. Start sessiond from an environment where <code>command -v omp</code> succeeds.
+              </p>
+            </section>
+
+            <section id="source-install">
+              <h2>Source install and first run</h2>
+              <p>Clone the downstream repository, install its dependencies, configure OMP, and build the client:</p>
+              <div class="code-card">
+                <div class="copy-row">
+                  <strong>Clone and build</strong>
+                  <button class="copy-button" data-copy="#source-setup">Copy</button>
+                </div>
+                <pre id="source-setup"><code><span class="prompt">$</span> git clone https://github.com/jeffscottward/omp-web.git
+<span class="prompt">$</span> cd omp-web
+<span class="prompt">$</span> npm install
+<span class="prompt">$</span> omp setup
+<span class="prompt">$</span> npm run build</code></pre>
+              </div>
+              <p>Start the two owners in separate terminals and leave both running:</p>
+              <div class="code-card">
+                <div class="copy-row">
+                  <strong>Terminal 1 — long-lived session daemon</strong>
+                  <button class="copy-button" data-copy="#start-sessiond">Copy</button>
+                </div>
+                <pre id="start-sessiond"><code><span class="prompt">$</span> cd omp-web
+<span class="prompt">$</span> npm run start:sessiond</code></pre>
+              </div>
+              <div class="code-card">
+                <div class="copy-row">
+                  <strong>Terminal 2 — built web/API</strong>
+                  <button class="copy-button" data-copy="#start-web">Copy</button>
+                </div>
+                <pre id="start-web"><code><span class="prompt">$</span> cd omp-web
+<span class="prompt">$</span> npm start</code></pre>
+              </div>
+              <p>Open <a href="http://127.0.0.1:8504">http://127.0.0.1:8504</a>.</p>
+            </section>
+
+            <section id="runtime-boundary">
+              <h2>OMP ACP boundary</h2>
+              <pre><code>browser ⇄ web/API ⇄ sessiond ⇄ ACP v1 over stdio ⇄ omp acp</code></pre>
+              <p>
+                In the default runtime, sessiond starts one long-lived <code>omp acp</code> child process, wraps its
+                stdin/stdout as ACP streams, owns the ACP client connection, and cleans up the child when sessiond
+                stops. Session operations cross that protocol boundary; OMP Web does not import the OMP TypeScript SDK
+                directly from <code>node_modules</code>.
+              </p>
+              <p>
+                The default OMP executable is <code>omp</code>, and its profile/state directory defaults to
+                <code>~/.omp/agent</code>. That directory contains OMP-owned authentication, settings, models, and
+                sessions. It is separate from both <code>~/.pi/agent</code> and OMP Web's inherited
+                <code>~/.pi-web</code> application data.
+              </p>
               <div class="callout warning">
-                <strong>Important PATH detail:</strong>
-                PI WEB services run through a non-interactive login shell with <code>-lc</code>. Setup that only lives in
-                interactive shell files or prompt hooks may not be visible to the systemd or launchd manager. The installer
-                probes the safely verifiable requirements of the exact candidate plan in that manager context before changing
-                config or replacing services. Arbitrary configured command overrides are preserved but not executed by
-                preflight; run <code>pi-web doctor</code> later to repeat plan-specific diagnostics.
+                Explicitly configuring a canonical Pi companion command such as <code>pi</code>,
+                <code>/path/to/pi</code>, or <code>pi.exe</code> selects the inherited embedded Pi compatibility
+                runtime instead. It does not spawn <code>&lt;command&gt; acp</code> and retains Pi session-directory,
+                capability, and permission semantics. Keep <code>omp</code> configured for the OMP ACP boundary.
               </div>
+              <p>
+                Do not set <code>PI_WEB_AGENT_SESSION_DIR</code> for OMP ACP. Current OMP ACP session discovery ignores
+                custom directories, so sessiond refuses the setting instead of presenting a false isolation boundary.
+              </p>
+              <p>
+                The web/API process and development client may reload without taking ownership of the ACP child. A
+                browser refresh or web-process restart does not reload code or configuration held by sessiond.
+              </p>
             </section>
 
-            <section id="user-services">
-              <h2>Recommended: run PI WEB as user services</h2>
+            <section id="development">
+              <h2>Split development</h2>
               <p>
-                This creates two per-user services: one long-lived session daemon and one web/API service. The CLI chooses
-                the native user-service backend automatically. It is the easiest way to keep sessions available after SSH
-                disconnects, browser restarts, or web/API restarts.
+                Keep sessiond deliberately outside the watcher loop. Run these commands in three terminals:
               </p>
               <div class="code-card">
                 <div class="copy-row">
-                  <strong>User service install</strong>
-                  <button class="copy-button" data-copy="#linux-install">Copy</button>
+                  <strong>Reloadable web/client with long-lived sessiond</strong>
+                  <button class="copy-button" data-copy="#split-development">Copy</button>
                 </div>
-                <pre id="linux-install"><code><span class="prompt">$</span> npm install -g @jmfederico/pi-web
-<span class="prompt">$</span> pi-web install
-<span class="prompt">$</span> pi-web doctor</code></pre>
-              </div>
-              <p>Then open <a href="http://127.0.0.1:8504">http://127.0.0.1:8504</a>.</p>
-              <p>If preflight fails, no config or existing services are changed. Follow the detected shell guidance: zsh services read <code>~/.zprofile</code>, not interactive-only <code>~/.zshrc</code>; bash uses <code>~/.bash_profile</code> or <code>~/.profile</code>.</p>
-              <p>On Linux servers, also consider <code>sudo loginctl enable-linger "$USER"</code> so user services survive logout/reboot.</p>
-            </section>
+                <pre id="split-development"><code><span class="comment"># Terminal 1 — restart manually when sessiond changes</span>
+<span class="prompt">$</span> npm run start:sessiond
 
-            <section id="one-line">
-              <h2>One-line install</h2>
-              <p>If you prefer a curl pipe for the native user-service install, use the repository installer. This path still requires Node.js, npm, and Pi Coding Agent on the host.</p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>One-liner</strong>
-                  <button class="copy-button" data-copy="#one-line-install">Copy</button>
-                </div>
-                <pre id="one-line-install"><code><span class="prompt">$</span> curl -fsSL https://raw.githubusercontent.com/jmfederico/pi-web/main/install.sh | sh</code></pre>
+<span class="comment"># Terminal 2 — reloadable web/API and plugins</span>
+<span class="prompt">$</span> npm run dev:web
+
+<span class="comment"># Terminal 3 — reloadable client, explicitly local-only</span>
+<span class="prompt">$</span> npm run dev:client -- --host 127.0.0.1</code></pre>
               </div>
             </section>
 
-            <section id="pi-package">
-              <h2>Install through Pi</h2>
-              <p>PI WEB is also published as a Pi package. This exposes a <code>/pi-web</code> command inside Pi.</p>
-              <p>When installed this way, <code>/pi-web install</code> can use PI WEB's package-local service entrypoints, so <code>pi-web-server</code> and <code>pi-web-sessiond</code> do not need to be on your shell <code>PATH</code>.</p>
+            <section id="restart-sessiond">
+              <h2>Restart sessiond manually</h2>
+              <p>
+                Restart sessiond after changing session-daemon code, the OMP command or profile directory, ACP startup
+                behavior, or any other value read only when the daemon starts. In the terminal that owns sessiond, press
+                <kbd>Ctrl</kbd>+<kbd>C</kbd>, wait for it to exit, then run:
+              </p>
               <div class="code-card">
                 <div class="copy-row">
-                  <strong>Pi package path</strong>
-                  <button class="copy-button" data-copy="#pi-package-install">Copy</button>
+                  <strong>Start a fresh daemon and ACP child</strong>
+                  <button class="copy-button" data-copy="#restart-sessiond-command">Copy</button>
                 </div>
-                <pre id="pi-package-install"><code><span class="prompt">$</span> pi install npm:@jmfederico/pi-web
-
-<span class="comment"># Then inside Pi:</span>
-/pi-web install
-/pi-web status
-/pi-web logs
-/pi-web doctor
-/pi-web version</code></pre>
+                <pre id="restart-sessiond-command"><code><span class="prompt">$</span> npm run start:sessiond</code></pre>
               </div>
+              <p>
+                If this checkout is already managed by the inherited systemd user service, restart that existing
+                sessiond unit instead:
+              </p>
+              <div class="code-card">
+                <div class="copy-row">
+                  <strong>Existing systemd user service</strong>
+                  <button class="copy-button" data-copy="#restart-sessiond-service">Copy</button>
+                </div>
+                <pre id="restart-sessiond-service"><code><span class="prompt">$</span> systemctl --user restart pi-web-sessiond.service</code></pre>
+              </div>
+              <p>
+                If the ACP connection fails or OMP sessions disappear, use the ordered checks in the
+                <a href="faq#acp-recovery">failure-recovery guide</a>. Restarting only the web/API or client is not a
+                sessiond restart.
+              </p>
             </section>
 
-            <section id="manual-run">
-              <h2>WSL / manual run</h2>
+            <section id="security">
+              <h2>Local security boundary</h2>
               <p>
-                On WSL without systemd, containers without a user service manager, or other unsupported environments,
-                install the package and run the daemon and web server yourself.
+                The built web/API process binds to <code>127.0.0.1:8504</code> by default. The development command above
+                also forces Vite to <code>127.0.0.1</code> instead of its inherited all-interface script default.
               </p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Manual processes</strong>
-                  <button class="copy-button" data-copy="#manual-install">Copy</button>
-                </div>
-                <pre id="manual-install"><code><span class="prompt">$</span> npm install -g @jmfederico/pi-web
-
-<span class="comment"># Terminal 1</span>
-<span class="prompt">$</span> pi-web-sessiond
-
-<span class="comment"># Terminal 2</span>
-<span class="prompt">$</span> PI_WEB_PORT=8504 pi-web-server</code></pre>
+              <div class="callout danger">
+                OMP Web assumes a trusted user, trusted repositories, and trusted filesystem paths. It is not a sandbox,
+                authentication boundary, or multi-tenant service. Do not bind it to an untrusted interface or expose it
+                directly to the public internet.
               </div>
-              <p>
-                On modern WSL distributions with systemd enabled, the installer can work. Without systemd, use the
-                manual run approach above.
-              </p>
-              <p>
-                From a PI WEB checkout, <code>pi-web install --dev</code> installs the split development services on supported user-service platforms.
-                <code>pi-web uninstall</code> removes both production and development service files; no uninstall flags are needed.
-              </p>
+              <div class="callout warning">
+                In OMP ACP mode, permission requests that require interactive confirmation are denied; OMP Web never
+                silently approves them. Operations already allowed by deliberate OMP policy or tool settings can run.
+                The explicit Pi compatibility runtime retains inherited Pi permission and capability behavior. Browser
+                ACP approval is future work.
+              </div>
             </section>
 
             <section id="remote-access">
               <h2>Remote access</h2>
               <p>
-                PI WEB binds to <code>127.0.0.1:8504</code> by default. For a remote server, the safest option is an SSH
-                tunnel:
+                OMP Web binds to <code>127.0.0.1:8504</code> by default. For a remote server, the safest basic option is
+                an SSH tunnel:
               </p>
               <div class="code-card">
                 <div class="copy-row">
@@ -218,194 +262,25 @@
 <span class="comment"># Open http://127.0.0.1:8504 on your local machine</span></code></pre>
               </div>
               <div class="callout danger">
-                PI WEB is designed for trusted users and trusted server paths. Do not expose it directly to the public
-                internet. If you use a VPN or private network, bind PI WEB to the server's VPN/private IP, such as a
-                NetBird/Tailscale/WireGuard/LAN address, and make sure that network policy limits access. Avoid
-                <code>0.0.0.0</code> unless a firewall, VPN, or authenticated reverse proxy strictly controls the port.
+                OMP Web is designed for trusted users and trusted server paths. Do not expose it directly to the public
+                internet. If you use a VPN or private network, bind OMP Web to the server's VPN/private IP and ensure
+                network policy limits access. Avoid <code>0.0.0.0</code> unless a firewall, VPN, or authenticated reverse
+                proxy strictly controls the port.
               </div>
             </section>
 
-            <section id="reverse-proxy-prefix">
-              <h2>Reverse proxy root and path-prefix deployments</h2>
+            <section id="status">
+              <h2>Current scope and upstream relationship</h2>
               <p>
-                The published PI WEB client is deployment-independent. The same package works at the origin root
-                (<code>/</code>) or at canonical nested prefixes such as <code>/ai/</code> and <code>/test/ai/</code>;
-                no prefix-specific rebuild or PI WEB configuration is needed.
+                These downstream instructions cover local source operation. An OMP-specific npm publication,
+                managed-service installer, and broader remote/federated deployment validation remain future work; do
+                not substitute the upstream package-install flow for this source install.
               </p>
               <p>
-                For a root deployment, proxy <code>/</code> directly to <code>http://127.0.0.1:8504</code> without
-                rewriting the path. For a nested deployment:
-              </p>
-              <ol>
-                <li>Redirect the slashless prefix, such as <code>/ai</code>, to <code>/ai/</code>. The browser uses the trailing-slash document URL as the application base.</li>
-                <li>Strip the prefix before forwarding. PI WEB continues to serve root paths on its localhost listener.</li>
-                <li>Apply authentication to the whole served <code>/ai/</code> application and preserve required authentication headers and cookies.</li>
-                <li>Forward WebSocket upgrades through the same location as HTTP, API, image, PWA, and plugin traffic.</li>
-              </ol>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Nginx path-prefix proxy</strong>
-                  <button class="copy-button" data-copy="#nginx-prefix-proxy">Copy</button>
-                </div>
-                <pre id="nginx-prefix-proxy"><code><span class="comment"># http context</span>
-map $http_upgrade $connection_upgrade {
-    default upgrade;
-    ''      close;
-}
-
-server {
-    listen 443 ssl;
-    server_name pi.example.com;
-
-    ssl_certificate     /etc/letsencrypt/live/pi.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/pi.example.com/privkey.pem;
-
-    auth_basic "PI WEB";
-    auth_basic_user_file /etc/nginx/pi-web.htpasswd;
-
-    location = /ai {
-        return 308 /ai/$is_args$args;
-    }
-
-    location ^~ /ai/ {
-        <span class="comment"># The trailing slash strips /ai/ before forwarding.</span>
-        proxy_pass http://127.0.0.1:8504/;
-        proxy_http_version 1.1;
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header Authorization $http_authorization;
-        proxy_set_header Cookie $http_cookie;
-
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_read_timeout 1h;
-    }
-}</code></pre>
-              </div>
-              <p>
-                Use the same pattern for <code>/test/ai/</code> by changing both Nginx locations. If your proxy uses
-                bearer tokens, SSO, or another authentication mechanism, keep that policy on the prefixed application
-                location and continue forwarding the headers or cookies it requires; the slashless redirect serves no
-                PI WEB content. Do not create unprotected exceptions for <code>/api/</code> or
-                <code>/pi-web-plugins/</code>.
-              </p>
-              <p>
-                Once the proxy follows this contract, relative client assets, images, PWA assets, API calls, local and
-                federated plugins, and WebSocket URLs stay inside the prefix. Installed PWA <code>start_url</code> and
-                scope stay inside it as well.
-              </p>
-            </section>
-
-            <section id="federated-machines">
-              <h2>Federated machines</h2>
-              <p>
-                To use one PI WEB instance as a gateway to others, install and run PI WEB on each target machine first.
-                Make each target reachable from the gateway through a trusted path, then open the gateway and use
-                <strong>Actions → Add Machine</strong> with the target PI WEB base URL.
-              </p>
-              <p>
-                The remote URL can be reachable through NetBird, Tailscale, WireGuard, LAN, an SSH tunnel, or an authenticated reverse proxy. The
-                browser keeps using the gateway origin while projects, sessions, files, and terminals run on the selected
-                remote runtime.
-              </p>
-              <div class="doc-actions">
-                <a class="button" href="machines">Read the fleet guide</a>
-              </div>
-            </section>
-
-            <section id="manage-services">
-              <h2>Manage services</h2>
-              <p><code>pi-web version</code> compares the installed package version with the versions reported by the running Web/UI and session daemon services.</p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Useful commands</strong>
-                  <button class="copy-button" data-copy="#manage-commands">Copy</button>
-                </div>
-                <pre id="manage-commands"><code><span class="prompt">$</span> pi-web status
-<span class="prompt">$</span> pi-web logs
-<span class="prompt">$</span> pi-web restart
-<span class="prompt">$</span> pi-web doctor
-<span class="prompt">$</span> pi-web version
-
-<span class="comment"># From a checkout, install the split development services:</span>
-<span class="prompt">$</span> pi-web install --dev</code></pre>
-              </div>
-            </section>
-
-            <section id="configure">
-              <h2>Configure</h2>
-              <p>
-                The installer writes a config file to <code>~/.config/pi-web/config.json</code>, or to
-                <code>$XDG_CONFIG_HOME/pi-web/config.json</code> when <code>XDG_CONFIG_HOME</code> is set. You can choose a
-                different config file during install with <code>pi-web install --config /path/to/config.json</code>, or at
-                runtime with <code>PI_WEB_CONFIG=/path/to/config.json</code>.
-              </p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Common config</strong>
-                  <button class="copy-button" data-copy="#config-example">Copy</button>
-                </div>
-                <pre id="config-example"><code>{
-  "host": "127.0.0.1",
-  "port": 8504,
-  "pathAccess": {
-    "allowedPaths": ["~/SDKs", "/opt/reference"]
-  },
-  "spawnSessions": true,
-  "subsessions": false
-}</code></pre>
-              </div>
-              <p>
-                Use <strong>Settings → General</strong> for host, port, and external filesystem roots; <strong>Settings → Session daemon</strong>
-                for agent-spawn tools; <strong>Settings → Pi packages</strong> for Pi package install/remove/update;
-                <strong>Settings → PI WEB plugins</strong> for browser plugin enablement; and <strong>Settings → Keyboard</strong>
-                for shortcut overrides.
-              </p>
-              <div class="callout">
-                Need the full schema, restart rules, project-local <code>.pi-web/config.json</code>, path access details, and
-                environment variable reference? Read the <a href="config">configuration reference</a>.
-              </div>
-              <p>
-                The web server defaults to <code>127.0.0.1:8504</code>, and PI WEB-managed state defaults to
-                <code>~/.pi-web</code>. External filesystem paths are denied by default unless listed in
-                <code>pathAccess.allowedPaths</code>.
-              </p>
-            </section>
-
-            <section id="uninstall">
-              <h2>Uninstall</h2>
-              <p>
-                <code>pi-web uninstall</code> stops, disables, and removes PI WEB's production and development service files.
-                It does not remove the npm package, config file, or data directory.
-              </p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Uninstall services and package</strong>
-                  <button class="copy-button" data-copy="#uninstall-commands">Copy</button>
-                </div>
-                <pre id="uninstall-commands"><code><span class="prompt">$</span> pi-web uninstall
-<span class="prompt">$</span> npm uninstall -g @jmfederico/pi-web</code></pre>
-              </div>
-              <p>Optional cleanup, if you also want to delete PI WEB config and state:</p>
-              <div class="code-card">
-                <div class="copy-row">
-                  <strong>Delete config and data</strong>
-                  <button class="copy-button" data-copy="#delete-data-commands">Copy</button>
-                </div>
-                <pre id="delete-data-commands"><code><span class="prompt">$</span> CONFIG_FILE="${PI_WEB_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/pi-web/config.json}"
-<span class="prompt">$</span> DATA_DIR="${PI_WEB_DATA_DIR:-$HOME/.pi-web}"
-<span class="prompt">$</span> rm -f "$CONFIG_FILE"
-<span class="prompt">$</span> rmdir "$(dirname "$CONFIG_FILE")" 2&gt;/dev/null || true
-<span class="prompt">$</span> rm -rf "$DATA_DIR"
-
-<span class="comment"># If you configured a socket outside PI_WEB_DATA_DIR, remove it too:</span>
-<span class="prompt">$</span> [ -z "${PI_WEB_SESSIOND_SOCKET:-}" ] || rm -f "$PI_WEB_SESSIOND_SOCKET"</code></pre>
-              </div>
-              <p>
-                If you installed with <code>pi-web install --config /custom/path.json</code>, delete that custom file instead
-                of the default config path.
+                Upstream <a href="https://github.com/jmfederico/pi-web/pull/57">PI WEB PR #57</a> added configurable
+                Pi-compatible companion commands and profile directories while keeping PI WEB's embedded Pi runtime.
+                OMP Web adds the actual OMP integration through <code>omp acp</code> over ACP stdio and deliberately
+                preserves the canonical Pi companion command as an explicit compatibility fallback.
               </p>
             </section>
           </div>
@@ -415,15 +290,13 @@ server {
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>PI WEB docs</span>
+        <span>OMP Web · downstream fork of PI WEB.</span>
         <div class="footer-links">
           <a href="./">Home</a>
-          <a href="remote-first">Remote-first</a>
-          <a href="machines">Fleet</a>
           <a href="config">Config</a>
-          <a href="plugins">Plugins</a>
           <a href="faq">FAQ</a>
-          <a href="https://github.com/jmfederico/pi-web">GitHub</a>
+          <a href="https://github.com/jeffscottward/omp-web">GitHub</a>
+          <a href="https://github.com/jmfederico/pi-web">Upstream PI WEB</a>
         </div>
       </div>
     </footer>

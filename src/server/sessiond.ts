@@ -12,6 +12,9 @@ import { PiSessionService } from "./sessions/piSessionService.js";
 import { createPiSessionManagerGateway } from "./sessions/piSessionManagerGateway.js";
 import { registerSessionRoutes } from "./sessions/sessionRoutes.js";
 import { ProjectScopedSpawnTargetResolver } from "./sessions/spawnTargetResolver.js";
+import { OmpAcpSessionService } from "./sessions/ompAcpSessionService.js";
+import { activeAgentSessionDir, selectSessionDaemonService, sessionDaemonRuntimeCapabilities, sessionDaemonRuntimeComponentForHealth } from "./sessions/sessionDaemonService.js";
+import type { SessionDaemonHealth, SessionDaemonService } from "./sessions/sessionService.js";
 import { ProjectService } from "./projects/projectService.js";
 import { ProjectStore } from "./storage/projectStore.js";
 import { WorkspaceService } from "./workspaces/workspaceService.js";
@@ -19,7 +22,6 @@ import { sessiondSocketPath } from "../sessiond/config.js";
 import { TerminalService } from "./terminals/terminalService.js";
 import { registerTerminalRoutes } from "./terminals/terminalRoutes.js";
 import { getPiWebRuntimeComponent } from "./piWebStatus.js";
-import { SESSIOND_RUNTIME_CAPABILITIES } from "../shared/capabilities.js";
 import { agentSessionDirEnvKeys, effectivePiWebConfig, maxUploadBytes } from "../config.js";
 import { createActiveAgentProfileDescriptor } from "../sessiond/activeAgentProfile.js";
 import { runSessionDaemonStartup } from "./sessiond/sessionDaemonStartup.js";
@@ -43,23 +45,39 @@ await runSessionDaemonStartup({
     const spawnTargets = config.spawnSessions
       ? new ProjectScopedSpawnTargetResolver({ projects: new ProjectService(new ProjectStore()), workspaces: new WorkspaceService() })
       : undefined;
-    const sessions = new PiSessionService(eventHub, {
-      modelRegistry: auth.modelRegistry,
-      agentDir: activeAgentProfile.dir,
-      workspaceActivity,
-      logger: app.log,
-      ...(spawnTargets === undefined ? {} : { spawnTargets }),
-      subsessionsEnabled: spawnTargets !== undefined && config.subsessions,
-      sessionManager: createPiSessionManagerGateway({
-        agentDir: activeAgentProfile.dir,
-        env: daemonEnvironment,
-        sessionDirEnvKeys: activeAgentProfile.sessionDirEnvKeys,
-      }),
+    const selectedSessions = selectSessionDaemonService(activeAgentProfile, {
+      createOmp(profile) {
+        activeAgentSessionDir(profile, daemonEnvironment);
+        return new OmpAcpSessionService(eventHub, {
+          command: profile.command,
+          agentDir: profile.dir,
+          env: daemonEnvironment,
+          workspaceActivity,
+        });
+      },
+      createPi(profile) {
+        return new PiSessionService(eventHub, {
+          modelRegistry: auth.modelRegistry,
+          agentDir: profile.dir,
+          workspaceActivity,
+          logger: app.log,
+          ...(spawnTargets === undefined ? {} : { spawnTargets }),
+          subsessionsEnabled: spawnTargets !== undefined && config.subsessions,
+          sessionManager: createPiSessionManagerGateway({
+            agentDir: profile.dir,
+            env: daemonEnvironment,
+            sessionDirEnvKeys: profile.sessionDirEnvKeys,
+          }),
+        });
+      },
     });
-    auth.subscribe((change) => { sessions.applyAuthChange(change); });
+    const sessions = selectedSessions.service;
+    if (selectedSessions.kind === "pi") {
+      auth.subscribe((change) => { selectedSessions.service.applyAuthChange(change); });
+    }
     const terminals = new TerminalService(eventHub, workspaceActivity);
     const runtimeComponent = Object.freeze({
-      ...getPiWebRuntimeComponent("sessiond", SESSIOND_RUNTIME_CAPABILITIES),
+      ...getPiWebRuntimeComponent("sessiond", sessionDaemonRuntimeCapabilities(selectedSessions.kind)),
       activeAgentProfile,
     });
     return { eventHub, workspaceActivity, auth, sessions, terminals, activeAgentProfile, runtimeComponent };
@@ -70,20 +88,26 @@ await runSessionDaemonStartup({
     registerSessionRoutes(app, sessions, eventHub);
     registerTerminalRoutes(app, terminals);
 
-    app.get("/health", () => ({
-      ok: true,
-      activeSessions: sessions.activeCount(),
-      checkedAt: new Date().toISOString(),
-      version: {
-        component: runtimeComponent.component,
-        label: runtimeComponent.label,
-        ...(runtimeComponent.runtimeVersion === undefined ? {} : { runtimeVersion: runtimeComponent.runtimeVersion }),
-        stale: false,
-        available: runtimeComponent.available,
-      },
-    }));
+    app.get("/health", () => {
+      const serviceHealth = sessionServiceHealth(sessions);
+      const advertisedRuntime = sessionDaemonRuntimeComponentForHealth(runtimeComponent, serviceHealth);
+      return {
+        ok: serviceHealth.ok,
+        ...(serviceHealth.error === undefined ? {} : { error: serviceHealth.error }),
+        activeSessions: sessions.activeCount(),
+        checkedAt: new Date().toISOString(),
+        version: {
+          component: runtimeComponent.component,
+          label: runtimeComponent.label,
+          ...(runtimeComponent.runtimeVersion === undefined ? {} : { runtimeVersion: runtimeComponent.runtimeVersion }),
+          stale: false,
+          available: advertisedRuntime.available,
+          ...(advertisedRuntime.error === undefined ? {} : { error: advertisedRuntime.error }),
+        },
+      };
+    });
 
-    app.get("/runtime", () => runtimeComponent);
+    app.get("/runtime", () => sessionDaemonRuntimeComponentForHealth(runtimeComponent, sessionServiceHealth(sessions)));
   },
   async listen({ auth, sessions, terminals }) {
     let shuttingDown = false;
@@ -115,3 +139,7 @@ await runSessionDaemonStartup({
     }
   },
 });
+
+function sessionServiceHealth(service: SessionDaemonService): SessionDaemonHealth {
+  return service.health?.() ?? { ok: true };
+}

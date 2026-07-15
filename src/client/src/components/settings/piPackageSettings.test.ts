@@ -21,7 +21,7 @@ describe("Pi package settings helpers", () => {
   it("formats package metadata with Pi package terminology", () => {
     expect(piPackageScopeLabel(userPackage)).toBe("User scope");
     expect(piPackageScopeLabel(projectPackage)).toBe("Project scope");
-    expect(piPackageFilteredLabel(userPackage)).toBe("Available in this PI WEB process");
+    expect(piPackageFilteredLabel(userPackage)).toBe("Available in this OMP Web process");
     expect(piPackageFilteredLabel(projectPackage)).toBe("Filtered by current Pi package settings");
   });
 
@@ -54,7 +54,7 @@ describe("Pi package settings helpers", () => {
 
     const unsupported = piPackageManagementSupport(remoteTarget, runtimeWithoutPackageManagement);
     expect(isPiPackageManagementUnsupported(unsupported)).toBe(true);
-    expect(unsupported.message).toContain("Update and restart Pi-Web on that machine");
+    expect(unsupported.message).toContain("Update and restart OMP Web on that machine");
 
     expect(piPackageManagementSupport(remoteTarget, undefined)).toEqual({ state: "unknown" });
     expect(piPackageManagementSupport(remoteTarget, unavailableRuntime)).toEqual({ state: "unknown" });
@@ -63,9 +63,9 @@ describe("Pi package settings helpers", () => {
   it("describes the browser and session reload follow-up without requiring sessiond restarts", () => {
     const message = piPackageMutationFollowUpMessage("install");
 
-    expect(message).toContain("Type /reload in each idle PI WEB session");
+    expect(message).toContain("Type /reload in each idle OMP Web session");
     expect(message).toContain("extensions, skills, prompt templates, themes, and context/system prompt files");
-    expect(message).toContain("Reload the browser page separately for PI WEB browser plugin changes");
+    expect(message).toContain("Reload the browser page separately for OMP Web browser plugin changes");
     expect(message).not.toContain("session daemon");
     expect(message).not.toContain("sessiond");
   });
@@ -74,12 +74,12 @@ describe("Pi package settings helpers", () => {
     const message = piPackageMutationFollowUpMessage("update", remoteTarget);
 
     expect(message).toContain("Pi package updated on Lab Mac");
-    expect(message).toContain("each idle PI WEB session on Lab Mac");
-    expect(message).toContain("PI WEB browser plugin changes served by Lab Mac");
+    expect(message).toContain("each idle OMP Web session on Lab Mac");
+    expect(message).toContain("OMP Web browser plugin changes served by Lab Mac");
   });
 
   it("turns older remote route failures into package-management compatibility guidance", () => {
-    expect(friendlyPiPackageErrorMessage("Not Found", remoteTarget)).toBe("Pi package management is not available on Lab Mac. Update and restart Pi-Web on that machine, then try again.");
+    expect(friendlyPiPackageErrorMessage("Not Found", remoteTarget)).toBe("Pi package management is not available on Lab Mac. Update and restart OMP Web on that machine, then try again.");
     expect(friendlyPiPackageErrorMessage("Remote machine unavailable", remoteTarget)).toBe("Could not reach Lab Mac for Pi package management. Check the machine connection and try again.");
     expect(friendlyPiPackageErrorMessage("Remote machine timeout", remoteTarget)).toContain("may still be running remotely");
     expect(friendlyPiPackageErrorMessage("Not Found", localTarget)).toBe("Not Found");

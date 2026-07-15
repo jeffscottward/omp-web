@@ -45,7 +45,7 @@ describe("selected-machine settings target helpers", () => {
     expect(agentProfileSettingsSupport({ id: "local", name: "local", kind: "local" }, undefined)).toEqual({ state: "supported" });
     expect(agentProfileSettingsSupport(target, undefined)).toEqual({
       state: "unknown",
-      message: "Pi-compatible agent profile support could not be verified on Lab Mac. Reload machine status before changing the profile.",
+      message: "OMP-compatible agent profile support could not be verified on Lab Mac. Reload machine status before changing the profile.",
     });
     expect(agentProfileSettingsSupport(target, {
       ok: true,
@@ -56,14 +56,14 @@ describe("selected-machine settings target helpers", () => {
     expect(isAgentProfileSettingsSupported(unsupported)).toBe(false);
     expect(unsupported).toEqual({
       state: "unsupported",
-      message: "Pi-compatible agent profile settings are not available on Lab Mac. Update and restart PI WEB on that machine, then try again.",
+      message: "OMP-compatible agent profile settings are not available on Lab Mac. Update and restart OMP Web on that machine, then try again.",
     });
   });
 
   it("turns older remote config route failures into selected-machine compatibility guidance", () => {
     const target = settingsMachineTarget(remoteMachine);
 
-    expect(selectedMachineSettingsUnavailableMessage(target)).toBe("Selected-machine settings are not available on Lab Mac. Update and restart PI WEB on that machine, then try again.");
+    expect(selectedMachineSettingsUnavailableMessage(target)).toBe("Selected-machine settings are not available on Lab Mac. Update and restart OMP Web on that machine, then try again.");
     expect(friendlySelectedMachineSettingsErrorMessage("Not Found", target)).toBe(selectedMachineSettingsUnavailableMessage(target));
     expect(friendlySelectedMachineSettingsErrorMessage("route GET:/api/config not found", target)).toBe(selectedMachineSettingsUnavailableMessage(target));
     expect(friendlySelectedMachineSettingsErrorMessage("Cannot PUT /api/config", target)).toBe(selectedMachineSettingsUnavailableMessage(target));
